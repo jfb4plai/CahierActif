@@ -45,7 +45,13 @@ export type PropsOutils = {
   /** Marque des points d'une droite (point ou croix) : `valeur` null = marques différentes parmi les droites choisies. */
   marqueDroite?: { valeur: MarqueDroite | null; onChoisir: (m: MarqueDroite) => void };
   /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */
-  mesureAngle?: { valeur: boolean | null; onChoisir: (afficher: boolean) => void };
+  mesureAngle?: {
+    valeur: boolean | null;
+    onChoisir: (afficher: boolean) => void;
+    /** Angle rentrant (plus de 180°) : null = angles choisis différents. */
+    rentrant: boolean | null;
+    onRentrant: (r: boolean) => void;
+  };
   /** Mise en forme du texte (alignement, interligne, retrait) : une valeur null = valeurs différentes parmi les textes choisis. */
   miseEnForme?: {
     alignement: AlignementTexte | null;

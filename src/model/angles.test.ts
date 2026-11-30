@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { creerAngle, distPointAngle, estDroit, ouvertureDeg, pointsArc, pointsCoinDroit, pointsMarque, positionMesure, rayonArc, texteMesure } from './angles';
 import { boiteObjet } from './boites';
 import { objetTouche } from './gomme';
-import { ajouterObjet, deplacerObjet, mesurerAngles, nouveauDocVierge } from './ops';
+import { ajouterObjet, deplacerObjet, mesurerAngles, modifierAngles, nouveauDocVierge } from './ops';
 import type { Angle } from './types';
 
 const S = { x: 50, y: 50 };
@@ -59,7 +59,7 @@ describe('pointsArc', () => {
 describe('angle dans le document', () => {
   it('toucher : un côté, l’arc, mais pas le vide', () => {
     expect(distPointAngle({ x: 70, y: 50 }, droit)).toBeCloseTo(0, 6); // sur le côté droit
-    expect(distPointAngle({ x: 54, y: 46 }, droit)).toBeLessThan(0.1); // sur le coin de l'angle droit
+    expect(distPointAngle({ x: 52.5, y: 47.5 }, droit)).toBeLessThan(0.1); // sur le coin de l'angle droit
     const ouvert = creerAngle(S, { x: 90, y: 50 }, { x: 20, y: 20 }, '#000000', 0.8)!; // angle obtus : arc
     const surArc = pointsArc(ouvert)[Math.floor(pointsArc(ouvert).length / 2)];
     expect(distPointAngle(surArc, ouvert)).toBeLessThan(0.1); // sur l'arc
@@ -81,15 +81,21 @@ describe('angle dans le document', () => {
 });
 
 describe('angle droit : coin « à la belge »', () => {
-  it('un angle de 90° est marqué d’un coin (deux petits traits perpendiculaires), pas d’un arc', () => {
+  it('un angle de 90° est marqué d’un petit angle droit parallèle aux côtés, qui ne les touche pas (pas un carré fermé)', () => {
     const coin = pointsCoinDroit(droit)!;
     expect(coin).toHaveLength(3);
-    expect(coin[0].x).toBeCloseTo(54, 6); // sur le côté vers la droite, à 4 mm du sommet
-    expect(coin[0].y).toBeCloseTo(50, 6);
-    expect(coin[1].x).toBeCloseTo(54, 6); // le coin du carré
-    expect(coin[1].y).toBeCloseTo(46, 6);
-    expect(coin[2].x).toBeCloseTo(50, 6); // sur le côté vers le haut
-    expect(coin[2].y).toBeCloseTo(46, 6);
+    // sommet (50,50), côtés vers la droite et vers le haut : le coin est à 2,5 mm de chaque côté, ses traits font 4,5 mm
+    expect(coin[1].x).toBeCloseTo(52.5, 6);
+    expect(coin[1].y).toBeCloseTo(47.5, 6);
+    expect(coin[0].x).toBeCloseTo(57, 6); // trait parallèle au côté « vers la droite »
+    expect(coin[0].y).toBeCloseTo(47.5, 6);
+    expect(coin[2].x).toBeCloseTo(52.5, 6); // trait parallèle au côté « vers le haut »
+    expect(coin[2].y).toBeCloseTo(43, 6);
+    // aucun point de la marque ne se trouve sur un côté : elle ne touche ni l'un ni l'autre
+    for (const q of coin) {
+      expect(Math.abs(q.y - 50)).toBeGreaterThan(1); // pas sur le côté horizontal
+      expect(Math.abs(q.x - 50)).toBeGreaterThan(1); // pas sur le côté vertical
+    }
     expect(pointsMarque(droit)).toEqual(coin);
   });
   it('à 1,5° près seulement : 91° est droit, 93° ne l’est pas (arc)', () => {
@@ -100,11 +106,43 @@ describe('angle droit : coin « à la belge »', () => {
     expect(pointsCoinDroit(a93)).toBeNull();
     expect(pointsMarque(a93)).toEqual(pointsArc(a93));
   });
-  it('côtés courts : le coin reste dans l’angle (40 % du côté le plus court)', () => {
-    const court = creerAngle(S, { x: 60, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8)!;
-    expect(pointsCoinDroit(court)![0].x).toBeCloseTo(54, 6);
+  it('côtés courts : la marque est réduite et reste dans la première moitié des côtés', () => {
+    const court = creerAngle(S, { x: 60, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8)!; // plus petit côté : 10 mm
+    expect(pointsCoinDroit(court)![0].x - 50).toBeCloseTo(5, 6); // d + l = 5 mm au plus (la moitié de 10 mm)
     const tresCourt = creerAngle(S, { x: 55, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8)!;
-    expect(pointsCoinDroit(tresCourt)![0].x).toBeCloseTo(52, 6); // 0,4 × 5 mm
+    expect(pointsCoinDroit(tresCourt)![0].x - 50).toBeCloseTo(2.5, 6);
+  });
+});
+
+describe('angle de plus de 180° (rentrant)', () => {
+  const rentrant = creerAngle(S, { x: 90, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8, false, true)!;
+  it('l’ouverture est le complément à 360° : 270° au lieu de 90°', () => {
+    expect(rentrant.rentrant).toBe(true);
+    expect(Math.round(ouvertureDeg(rentrant))).toBe(270);
+    expect(texteMesure(rentrant)).toBe('270°');
+    expect(droit.rentrant).toBeUndefined(); // par défaut : l'angle de moins de 180°
+  });
+  it('l’arc balaie l’autre côté (par le bas et la gauche), pas l’intérieur du coin haut-droit', () => {
+    const pts = pointsArc(rentrant);
+    const milieu = pts[Math.floor(pts.length / 2)];
+    expect(milieu.x).toBeLessThan(S.x); // à gauche du sommet
+    expect(milieu.y).toBeGreaterThan(S.y); // sous le sommet
+    expect(Math.hypot(pts[0].x - S.x, pts[0].y - S.y)).toBeCloseTo(8, 6);
+  });
+  it('un angle rentrant n’est jamais marqué du coin : 270° n’est pas un angle droit', () => {
+    expect(estDroit(rentrant)).toBe(false);
+    expect(pointsCoinDroit(rentrant)).toBeNull();
+  });
+  it('la mesure se place du côté de l’angle rentrant', () => {
+    const m = positionMesure(rentrant);
+    expect(m.x).toBeLessThan(S.x);
+    expect(m.y).toBeGreaterThan(S.y);
+  });
+  it('l’outil Modifier peut basculer un angle déjà tracé', () => {
+    let doc = ajouterObjet(nouveauDocVierge('t', 'p3p6'), 0, droit);
+    doc = modifierAngles(doc, 0, [droit.id], { rentrant: true });
+    expect((doc.pages[0].objets[0] as Angle).rentrant).toBe(true);
+    expect(Math.round(ouvertureDeg(doc.pages[0].objets[0] as Angle))).toBe(270);
   });
 });
 

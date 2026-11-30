@@ -162,11 +162,14 @@ export function epaissirObjets(doc: CahierDoc, i: number, ids: string[], epaisse
   }));
 }
 
-/** Affiche ou cache la mesure des angles choisis ; les autres objets sont ignorés. */
-export function mesurerAngles(doc: CahierDoc, i: number, ids: string[], mesure: boolean): CahierDoc {
+/** Change la mesure affichée et/ou le côté (angle rentrant, plus de 180°) des angles choisis ; les autres objets sont ignorés. */
+export function modifierAngles(doc: CahierDoc, i: number, ids: string[], patch: { mesure?: boolean; rentrant?: boolean }): CahierDoc {
   const s = new Set(ids);
-  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'angle' ? { ...o, mesure } : o)) }));
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'angle' ? { ...o, ...patch } : o)) }));
 }
+
+/** Affiche ou cache la mesure des angles choisis. */
+export const mesurerAngles = (doc: CahierDoc, i: number, ids: string[], mesure: boolean): CahierDoc => modifierAngles(doc, i, ids, { mesure });
 
 /** Marque (point ou croix) appliquée aux droites choisies ; les autres objets sont ignorés. */
 export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque: MarqueDroite): CahierDoc {

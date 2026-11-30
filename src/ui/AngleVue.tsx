@@ -5,7 +5,7 @@ import type { Angle, Point } from '../model/types';
 const TAILLE_MESURE_MM = 3.6;
 
 /** Les deux côtés de l'angle et la marque à l'intérieur (arc de cercle, ou coin pour un angle droit), avec la mesure si elle est demandée. */
-export function AngleVue({ o }: { o: Pick<Angle, 's' | 'a' | 'b' | 'couleur' | 'epaisseur' | 'mesure'> }) {
+export function AngleVue({ o }: { o: Pick<Angle, 's' | 'a' | 'b' | 'couleur' | 'epaisseur' | 'mesure' | 'rentrant'> }) {
   const marque: Point[] = pointsMarque(o);
   const m = o.mesure ? positionMesure(o) : null;
   return (

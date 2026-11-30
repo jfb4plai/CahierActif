@@ -229,6 +229,11 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
             onClick={() => p.mesureAngle?.onChoisir(!p.mesureAngle.valeur)}>
             Afficher la mesure
           </button>
+          <button type="button" className={`${p.mesureAngle.rentrant ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE}`} aria-pressed={!!p.mesureAngle.rentrant}
+            title="Marque l’angle de l’autre côté des deux côtés : un angle de plus de 180°."
+            onClick={() => p.mesureAngle?.onRentrant(!p.mesureAngle.rentrant)}>
+            Plus de 180°
+          </button>
         </div>
       )}
       {p.marqueDroite && (

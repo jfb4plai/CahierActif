@@ -10,7 +10,7 @@ import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILL
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, mesurerAngles, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, modifierAngles, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
 import { marqueDe } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
@@ -84,6 +84,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [soulignTexte, setSoulignTexte] = useState(false);
   // Mesure des nouveaux angles : cachée par défaut, pour que l'élève mesure d'abord lui-même.
   const [mesureAngle, setMesureAngle] = useState(false);
+  const [rentrantAngle, setRentrantAngle] = useState(false);
   const surligneur = outil === 'surligneur';
   // Le surligneur a sa palette et son épaisseur fixes ; les autres outils partagent l'encre.
   const couleur = surligneur ? couleurSurligneur : couleurEncre;
@@ -285,9 +286,14 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   // Angles choisis (outil Sélectionner ou Angle) : leur mesure s'affiche ou non ; avec l'outil Angle, réglage des nouveaux angles.
   const anglesChoisis = objetsChoisis.filter(o => o.type === 'angle');
   const mesuresChoisies = new Set(anglesChoisis.map(o => !!(o.type === 'angle' && o.mesure)));
+  const rentrantsChoisis = new Set(anglesChoisis.map(o => !!(o.type === 'angle' && o.rentrant)));
   const choisirMesure = (afficher: boolean) => {
     setMesureAngle(afficher);
-    if (selection && anglesChoisis.length > 0) commit(mesurerAngles(dernier.current, selection.page, idsChoisis, afficher));
+    if (selection && anglesChoisis.length > 0) commit(modifierAngles(dernier.current, selection.page, idsChoisis, { mesure: afficher }));
+  };
+  const choisirRentrant = (r: boolean) => {
+    setRentrantAngle(r);
+    if (selection && anglesChoisis.length > 0) commit(modifierAngles(dernier.current, selection.page, idsChoisis, { rentrant: r }));
   };
   // Droites choisies (outil Sélectionner ou Droite) : leur marque se change ; avec l'outil Droite, elle vaut pour les nouvelles droites.
   const droitesChoisies = objetsChoisis.filter(o => o.type === 'droite');
@@ -428,8 +434,13 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { mode: modeSurligneur, setMode: setModeSurligneur, afficherMode: surligneur, epaisseur: epaisseurSurligneurAffichee, setEpaisseur: choisirEpaisseurSurligneur, couleur: couleurSurligneur }
       : undefined,
     mesureAngle: outil === 'angle'
-      ? { valeur: anglesChoisis.length > 0 && mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : mesureAngle, onChoisir: choisirMesure }
-      : anglesChoisis.length > 0 ? { valeur: mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : null, onChoisir: choisirMesure } : undefined,
+      ? {
+        valeur: anglesChoisis.length > 0 && mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : mesureAngle, onChoisir: choisirMesure,
+        rentrant: anglesChoisis.length > 0 && rentrantsChoisis.size === 1 ? [...rentrantsChoisis][0] : rentrantAngle, onRentrant: choisirRentrant,
+      }
+      : anglesChoisis.length > 0
+        ? { valeur: mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : null, onChoisir: choisirMesure, rentrant: rentrantsChoisis.size === 1 ? [...rentrantsChoisis][0] : null, onRentrant: choisirRentrant }
+        : undefined,
     marqueDroite: outil === 'droite'
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
@@ -496,6 +507,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
             mesureAngle={mesureAngle}
+            rentrantAngle={rentrantAngle}
             miseEnFormeTexte={{ alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte }}
             photoUrl={photoUrls[doc.pages[i].origine ?? i]}
             modeSurligneur={modeSurligneur}

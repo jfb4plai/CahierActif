@@ -55,6 +55,8 @@ type Props = {
   marqueDroite: MarqueDroite;
   /** Affiche la mesure des nouveaux angles. */
   mesureAngle: boolean;
+  /** Les nouveaux angles sont ceux de plus de 180°. */
+  rentrantAngle: boolean;
   /** Mise en forme des nouveaux textes (et du texte en cours de saisie). */
   miseEnFormeTexte: { alignement: AlignementTexte; interligne: number; retrait: boolean; gras: boolean; souligne: boolean };
   /** Document de photos : la photo de cette page, affichée sous les annotations. */
@@ -620,7 +622,7 @@ export function PageVue(p: Props) {
       if (sv && Math.hypot(sv.x - dernier.x, sv.y - dernier.y) >= COTE_MIN_ANGLE_MM) {
         const pts = [...an.pts, sv];
         if (pts.length === 3) {
-          const ang = creerAngle(pts[0], pts[1], pts[2], p.couleur, p.epaisseur, p.mesureAngle);
+          const ang = creerAngle(pts[0], pts[1], pts[2], p.couleur, p.epaisseur, p.mesureAngle, p.rentrantAngle);
           if (ang) {
             angleRef.current = null;
             setAngleEnCours(null);
@@ -978,7 +980,7 @@ export function PageVue(p: Props) {
               const [s, a, b] = [...angleEnCours.pts, ...(angleEnCours.suiveur ? [angleEnCours.suiveur] : [])];
               // Un seul côté posé : on montre ce côté ; avec le second, l'angle complet et son arc.
               return b
-                ? <Group listening={false}><AngleVue o={{ s, a, b, couleur: p.couleur, epaisseur: p.epaisseur, mesure: p.mesureAngle }} /></Group>
+                ? <Group listening={false}><AngleVue o={{ s, a, b, couleur: p.couleur, epaisseur: p.epaisseur, mesure: p.mesureAngle, rentrant: p.rentrantAngle }} /></Group>
                 : <Line points={[s.x, s.y, a.x, a.y]} stroke={p.couleur} strokeWidth={p.epaisseur} lineCap="round" listening={false} />;
             })()}
             {droiteEnCours && (

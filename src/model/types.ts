@@ -150,6 +150,7 @@ export type Angle = {
   couleur: string;
   epaisseur: number; // mm
   mesure?: boolean; // affiche la mesure de l'angle en degrés (absent = non : l'élève la lit d'abord lui-même)
+  rentrant?: boolean; // l'angle marqué est celui de plus de 180° (de l'autre côté des deux côtés)
 };
 
 /** Étendu par le plan 2 (géométrie). */
