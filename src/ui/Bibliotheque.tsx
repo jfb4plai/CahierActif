@@ -3,7 +3,7 @@ import { depuisCahier } from '../fichier/cahier';
 import { EXTENSION_COURS, typeDeFichier } from '../fichier/cours';
 import { importerCours, preparerEnvoi } from '../lib/coursEnvoi';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
-import { amorcerDossiers, NOM_MAX, verifierNomDossier } from '../lib/dossiers';
+import { amorcerDossiers, cheminDossier, dossierPourCouleur, idsAvecSousDossiers, listeAplatie, NOM_MAX, nomChemin, racines, rechercher, sousDossiersDe, verifierNomDossier } from '../lib/dossiers';
 import { couleurCours, PALETTE_COURS, premiereCouleurLibre, SANS_COULEUR } from '../lib/couleursCours';
 import { amorcerExemple } from '../lib/exemple';
 import type { Reglages } from '../lib/reglages';
@@ -23,7 +23,7 @@ type Props = { stockage: StorageAdapter; reglages: Reglages; onOuvrir: (d: Cahie
 
 // Filtre de la liste : tous les documents, ceux sans dossier, ou un dossier précis.
 type Filtre = { type: 'tous' } | { type: 'aucun' } | { type: 'dossier'; id: string };
-type FormulaireDossier = { mode: 'creer' } | { mode: 'renommer'; id: string };
+type FormulaireDossier = { mode: 'creer'; parentId?: string } | { mode: 'renommer'; id: string };
 
 export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
   const verrou = useContext(VerrouContexte);
@@ -33,6 +33,7 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
   const [formulaire, setFormulaire] = useState<FormulaireDossier | null>(null);
   const [nomSaisi, setNomSaisi] = useState('');
   const [couleurSaisie, setCouleurSaisie] = useState<string>(SANS_COULEUR);
+  const [recherche, setRecherche] = useState('');
   const [erreurNom, setErreurNom] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [renommage, setRenommage] = useState<{ id: string; valeur: string; erreur: string | null } | null>(null);
@@ -63,21 +64,27 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
     setFormulaire(f);
     setNomSaisi(f.mode === 'renommer' ? (dossiers.find(d => d.id === f.id)?.nom ?? '') : '');
     // Renommer : la couleur actuelle ; créer : une couleur qu'aucun cours n'utilise encore, pour qu'il se distingue des autres.
-    setCouleurSaisie(f.mode === 'renommer' ? (couleurCours(dossiers.find(d => d.id === f.id))?.id ?? SANS_COULEUR) : premiereCouleurLibre(dossiers));
+    setCouleurSaisie(f.mode === 'renommer' ? (couleurCours(dossiers.find(d => d.id === f.id))?.id ?? SANS_COULEUR) : premiereCouleurLibre(racines(dossiers)));
     setErreurNom(null);
   };
 
   const validerFormulaire = async () => {
     if (!formulaire) return;
     const ignorer = formulaire.mode === 'renommer' ? formulaire.id : undefined;
-    const r = verifierNomDossier(nomSaisi, dossiers, ignorer);
+    // Le nom doit être unique parmi les dossiers du même niveau (deux cours, ou deux sous-dossiers du même cours).
+    const parentId = formulaire.mode === 'renommer' ? dossiers.find(x => x.id === formulaire.id)?.parentId : formulaire.parentId;
+    const freres = parentId ? sousDossiersDe(dossiers, parentId) : racines(dossiers);
+    const r = verifierNomDossier(nomSaisi, freres, ignorer);
     if ('erreur' in r) { setErreurNom(r.erreur); return; }
     try {
       if (formulaire.mode === 'renommer') {
         const d = dossiers.find(x => x.id === formulaire.id);
-        if (d) await stockage.enregistrerDossier({ ...d, nom: r.nom, couleur: couleurSaisie });
+        if (d) await stockage.enregistrerDossier(d.parentId ? { ...d, nom: r.nom } : { ...d, nom: r.nom, couleur: couleurSaisie });
       } else {
-        const d: Dossier = { id: nouvelId(), nom: r.nom, cree: Date.now(), couleur: couleurSaisie };
+        // Un sous-dossier prend la couleur de son cours : pas de couleur propre.
+        const d: Dossier = formulaire.parentId
+          ? { id: nouvelId(), nom: r.nom, cree: Date.now(), parentId: formulaire.parentId }
+          : { id: nouvelId(), nom: r.nom, cree: Date.now(), couleur: couleurSaisie };
         await stockage.enregistrerDossier(d);
         setFiltre({ type: 'dossier', id: d.id });
       }
@@ -90,17 +97,21 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
 
   const supprimerDossier = async (d: Dossier) => {
     if (!(await verrou.demander())) return;
-    const n = docs.filter(m => m.dossierId === d.id).length;
-    const suite = n === 0 ? '' : n === 1
+    const ids = new Set(idsAvecSousDossiers(dossiers, d.id));
+    const n = docs.filter(m => m.dossierId && ids.has(m.dossierId)).length;
+    const sousNoms = sousDossiersDe(dossiers, d.id).length;
+    const avecSous = sousNoms === 0 ? '' : sousNoms === 1 ? ' Son sous-dossier sera supprimé aussi.' : ` Ses ${sousNoms} sous-dossiers seront supprimés aussi.`;
+    const suite = avecSous + (n === 0 ? '' : n === 1
       ? ' Son document ne sera pas supprimé : il ira dans « Sans dossier ».'
-      : ` Ses ${n} documents ne seront pas supprimés : ils iront dans « Sans dossier ».`;
+      : ` Ses ${n} documents ne seront pas supprimés : ils iront dans « Sans dossier ».`);
     if (!window.confirm(`Supprimer le dossier « ${d.nom} » ?${suite}`)) return;
     try {
       await stockage.supprimerDossier(d.id);
     } catch {
       setErreur(`La suppression du dossier « ${d.nom} » a échoué. Réessayer.`);
     }
-    setFiltre({ type: 'tous' });
+    // Un sous-dossier supprimé : retour à son cours ; un cours supprimé : retour à tous les documents.
+    setFiltre(d.parentId ? { type: 'dossier', id: d.parentId } : { type: 'tous' });
     await rafraichir();
   };
 
@@ -233,15 +244,24 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
 
   // Liseré gauche d'une ligne de document : la couleur de son cours (rien pour un document sans cours).
   const liseres = (m: MetaDoc): CSSProperties | undefined => {
-    const c = couleurCours(dossiers.find(d => d.id === m.dossierId));
+    const c = couleurCours(dossierPourCouleur(dossiers.find(d => d.id === m.dossierId), dossiers));
     return c ? { borderLeft: `8px solid ${c.bord}` } : undefined;
   };
   const rangeDansUnDossier = (m: MetaDoc) => !!m.dossierId && dossiers.some(d => d.id === m.dossierId);
   const nbSans = docs.filter(m => !rangeDansUnDossier(m)).length;
+  // Un cours ouvert montre aussi les documents de ses sous-dossiers (leur chemin est écrit sous le titre).
+  const idsOuverts = new Set(filtre.type === 'dossier' ? idsAvecSousDossiers(dossiers, filtre.id) : []);
+  const nbDans = (id: string) => { const ids = new Set(idsAvecSousDossiers(dossiers, id)); return docs.filter(m => m.dossierId && ids.has(m.dossierId)).length; };
   const visibles = docs.filter(m => {
     if (filtre.type === 'tous') return true;
-    return filtre.type === 'aucun' ? !rangeDansUnDossier(m) : m.dossierId === filtre.id;
+    return filtre.type === 'aucun' ? !rangeDansUnDossier(m) : !!m.dossierId && idsOuverts.has(m.dossierId);
   });
+  const chemin = filtre.type === 'dossier' ? cheminDossier(dossiers, filtre.id) : [];
+  const coursOuvert = chemin[0];
+  const sousOuverts = coursOuvert ? sousDossiersDe(dossiers, coursOuvert.id) : [];
+  const resultats = rechercher(recherche, docs, dossiers);
+  const enRecherche = recherche.trim().length > 0;
+  const aller = (f: Filtre) => { setRecherche(''); setFiltre(f); };
   const titre = filtre.type === 'dossier' ? (dossierActif?.nom ?? 'Mes documents') : filtre.type === 'aucun' ? 'Sans dossier' : 'Mes documents';
 
   // Un cours ouvert montre d'abord ses documents (c'est ce qu'on cherche), puis les boutons pour en ajouter.
@@ -338,6 +358,9 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
                         : <span aria-hidden className="flex h-[64px] w-[46px] shrink-0 items-center justify-center rounded border border-[var(--border)] bg-white text-[var(--text3)]"><IconePage /></span>}
                       <span className="min-w-0">
                         <span className="line-clamp-2 break-words" title={m.titre}>{m.titre}</span>
+                        {rangeDansUnDossier(m) && !(filtre.type === 'dossier' && m.dossierId === filtre.id) && (
+                          <span className="block text-base font-normal text-[var(--text2)]">{nomChemin(dossiers, m.dossierId)}</span>
+                        )}
                         <span className="block whitespace-nowrap text-base font-normal text-[var(--text3)]"
                           title={`Modifié le ${new Date(m.modifie).toLocaleString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`}>
                           {new Date(m.modifie).toLocaleDateString('fr-BE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
@@ -352,12 +375,12 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
                       <label className="flex flex-col text-base leading-tight">
                         Ranger dans
                         <select
-                          className="plai-input mt-0.5 min-h-[44px] w-[8.5rem]"
+                          className="plai-input mt-0.5 min-h-[44px] w-[10rem]"
                           value={rangeDansUnDossier(m) ? m.dossierId : ''}
                           onChange={e => void ranger(m, e.target.value)}
                         >
                           <option value="">Sans dossier</option>
-                          {dossiers.map(d => <option key={d.id} value={d.id}>{d.nom}</option>)}
+                          {listeAplatie(dossiers).map(({ dossier: d, niveau }) => <option key={d.id} value={d.id}>{niveau ? '— ' : ''}{d.nom}</option>)}
                         </select>
                       </label>
                       <button type="button" className="plai-btn-secondaire plai-btn-danger min-h-[44px] !px-3" onClick={() => supprimer(m)}>Supprimer</button>
@@ -370,61 +393,154 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
     </>
   );
 
+  // Résultats : dossiers d'abord (un clic les ouvre), puis documents avec leur chemin.
+  const blocRecherche = (
+    <>
+      <h2 className="titre-section mb-3 mt-6" aria-live="polite">
+        {resultats.dossiers.length + resultats.documents.length === 0
+          ? `Rien trouvé pour « ${recherche.trim()} »`
+          : `${resultats.documents.length} document${resultats.documents.length > 1 ? 's' : ''}, ${resultats.dossiers.length} dossier${resultats.dossiers.length > 1 ? 's' : ''}`}
+      </h2>
+      {resultats.dossiers.length + resultats.documents.length === 0 && (
+        <div className="plai-empty">Essayer un seul mot, ou moins de lettres. Les accents ne comptent pas.</div>
+      )}
+      {resultats.dossiers.length > 0 && (
+        <ul className="mb-4 flex flex-wrap gap-2" aria-label="Dossiers trouvés">
+          {resultats.dossiers.map(({ dossier: d, chemin: c }) => (
+            <li key={d.id}>
+              <button type="button" className="puce-cours" aria-pressed={false} onClick={() => aller({ type: 'dossier', id: d.id })}>Dossier : {c}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {resultats.documents.length > 0 && (
+        <ul className="space-y-2" aria-label="Documents trouvés">
+          {resultats.documents.map(({ meta: m, chemin: c }) => (
+            <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-[var(--border)] bg-[var(--carte-douce)] p-2" style={liseres(m)}>
+              <button type="button" className="flex min-w-[10rem] flex-1 flex-col text-left text-lg font-semibold leading-snug" onClick={() => ouvrirExistant(m.id)}>
+                <span className="break-words">{m.titre}</span>
+                <span className="text-base font-normal text-[var(--text2)]">{c || 'Sans dossier'}</span>
+              </button>
+              <button type="button" className="plai-btn min-h-[44px] !px-3" aria-label={`Ouvrir ${m.titre}`} onClick={() => ouvrirExistant(m.id)}>Ouvrir</button>
+              {m.dossierId && rangeDansUnDossier(m) && (
+                <button type="button" className="plai-btn-secondaire min-h-[44px] !px-3" onClick={() => aller({ type: 'dossier', id: m.dossierId! })}>Voir le dossier</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {erreur && <div className="plai-error mt-4" role="alert">{erreur}</div>}
+    </>
+  );
+
   return (
     <>
       <nav className="px-4 pb-1 pt-2" aria-label="Mes dossiers (cours)">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
           <span className="mr-1 text-lg font-bold">Mes cours</span>
-          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'tous'} onClick={() => setFiltre({ type: 'tous' })}>
+          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'tous' && !enRecherche} onClick={() => aller({ type: 'tous' })}>
             Tous ({docs.length})
           </button>
-          {dossiers.map(d => {
-            const actif = filtre.type === 'dossier' && filtre.id === d.id;
+          {racines(dossiers).map(d => {
+            const actif = coursOuvert?.id === d.id && !enRecherche;
             const c = couleurCours(d);
             const style = c ? ({ '--cours-fond': c.fond, '--cours-bord': c.bord } as CSSProperties) : undefined;
             return (
-              <button key={d.id} type="button" className="puce-cours" style={style} aria-pressed={actif} onClick={() => setFiltre({ type: 'dossier', id: d.id })}>
+              <button key={d.id} type="button" className="puce-cours" style={style} aria-pressed={actif} onClick={() => aller({ type: 'dossier', id: d.id })}>
                 {actif && c && <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ background: c.fond, border: `2px solid ${c.bord}` }} />}
-                {d.nom} ({docs.filter(m => m.dossierId === d.id).length})
+                {d.nom} ({nbDans(d.id)})
               </button>
             );
           })}
-          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'aucun'} onClick={() => setFiltre({ type: 'aucun' })}>
+          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'aucun' && !enRecherche} onClick={() => aller({ type: 'aucun' })}>
             Sans dossier ({nbSans})
           </button>
           <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => ouvrirFormulaire({ mode: 'creer' })}>+ Nouveau dossier</button>
         </div>
-        {dossierActif && !formulaire && (
+
+        <div className="mx-auto mt-2 max-w-4xl">
+          <label htmlFor="recherche" className="block text-base font-semibold">Chercher un document ou un dossier</label>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <input
+              id="recherche" type="search" className="plai-input min-h-[44px] w-full max-w-sm text-base" value={recherche}
+              placeholder="Ex. : dictée, grammaire" aria-describedby="aide-recherche" autoComplete="off"
+              onChange={e => setRecherche(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setRecherche(''); }}
+            />
+            {enRecherche && <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => setRecherche('')}>Effacer la recherche</button>}
+          </div>
+          <p id="aide-recherche" className="mt-1 text-base text-[var(--text2)]">
+            Cherche dans le titre des documents et le nom des dossiers, dans tous les cours. Les accents et les majuscules ne comptent pas.
+          </p>
+        </div>
+
+        {chemin.length > 0 && !enRecherche && (
+          <div className="mx-auto mt-3 max-w-4xl">
+            <ol className="flex flex-wrap items-center gap-1 text-base" aria-label="Où je suis">
+              <li><button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => aller({ type: 'tous' })}>Tous</button></li>
+              {chemin.map((d, i) => (
+                <li key={d.id} className="flex items-center gap-1">
+                  <span aria-hidden>›</span>
+                  {i === chemin.length - 1
+                    ? <strong aria-current="page" className="px-2">{d.nom}</strong>
+                    : <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => aller({ type: 'dossier', id: d.id })}>{d.nom}</button>}
+                </li>
+              ))}
+            </ol>
+            {coursOuvert && chemin.length === 1 && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-base font-semibold">Sous-dossiers :</span>
+                {sousOuverts.length === 0 && <span className="text-base text-[var(--text2)]">aucun pour l’instant</span>}
+                {sousOuverts.map(s => (
+                  <button key={s.id} type="button" className="puce-cours" aria-pressed={false} onClick={() => aller({ type: 'dossier', id: s.id })}>
+                    {s.nom} ({docs.filter(m => m.dossierId === s.id).length})
+                  </button>
+                ))}
+                <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => ouvrirFormulaire({ mode: 'creer', parentId: coursOuvert.id })}>+ Nouveau sous-dossier</button>
+              </div>
+            )}
+          </div>
+        )}
+        {dossierActif && !formulaire && !enRecherche && (
           <div className="mx-auto mt-2 flex max-w-4xl flex-wrap items-center gap-2">
-            <span className="text-base text-[var(--text2)]">Dossier « {dossierActif.nom} » :</span>
-            <button type="button" className="plai-btn-secondaire min-h-[44px]" disabled={envoiEnCours} onClick={() => void envoyerCours(dossierActif)}>
-              {envoiEnCours ? 'Préparation…' : 'Envoyer ce cours'}
-            </button>
+            <span className="text-base text-[var(--text2)]">{dossierActif.parentId ? 'Sous-dossier' : 'Dossier'} « {dossierActif.nom} » :</span>
+            {!dossierActif.parentId && (
+              <button type="button" className="plai-btn-secondaire min-h-[44px]" disabled={envoiEnCours} onClick={() => void envoyerCours(dossierActif)}>
+                {envoiEnCours ? 'Préparation…' : 'Envoyer ce cours'}
+              </button>
+            )}
             <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => ouvrirFormulaire({ mode: 'renommer', id: dossierActif.id })}>Renommer</button>
-            <button type="button" className="plai-btn-secondaire plai-btn-danger min-h-[44px]" onClick={() => supprimerDossier(dossierActif)}>Supprimer ce dossier</button>
-            <p className="w-full text-base text-[var(--text2)]">
-              « Envoyer ce cours » met tous ses documents dans un seul fichier (.cahiers). Sur l’autre appareil : « Reprendre un fichier ».
-            </p>
+            <button type="button" className="plai-btn-secondaire plai-btn-danger min-h-[44px]" onClick={() => supprimerDossier(dossierActif)}>
+              {dossierActif.parentId ? 'Supprimer ce sous-dossier' : 'Supprimer ce dossier'}
+            </button>
+            {!dossierActif.parentId && (
+              <p className="w-full text-base text-[var(--text2)]">
+                « Envoyer ce cours » met tous ses documents, sous-dossiers compris, dans un seul fichier (.cahiers). Sur l’autre appareil : « Reprendre un fichier ».
+              </p>
+            )}
           </div>
         )}
         {formulaire && (
           <form className="carte-flottante mx-auto mt-3 max-w-4xl p-4" onSubmit={e => { e.preventDefault(); void validerFormulaire(); }}>
             <label htmlFor="nom-dossier" className="block text-base font-semibold">
-              {formulaire.mode === 'creer' ? 'Nom du nouveau dossier' : 'Nouveau nom du dossier'}
+              {formulaire.mode === 'renommer' ? 'Nouveau nom du dossier' : formulaire.parentId ? 'Nom du nouveau sous-dossier' : 'Nom du nouveau dossier'}
             </label>
             <input
               id="nom-dossier"
               className="plai-input mt-1 min-h-[44px] w-full max-w-sm text-base"
               value={nomSaisi}
               maxLength={NOM_MAX}
-              placeholder="Ex. : Néerlandais, Travaux de sciences"
+              placeholder={formulaire.mode === 'creer' && formulaire.parentId ? 'Ex. : Grammaire, Dictées, Verbes' : 'Ex. : Néerlandais, Travaux de sciences'}
               aria-describedby="aide-nom-dossier"
               autoFocus
               onChange={e => { setNomSaisi(e.target.value); setErreurNom(null); }}
             />
             <p id="aide-nom-dossier" className="mt-1 text-base text-[var(--text2)]">
-              Un dossier regroupe les documents d’un même cours. Son nom apparaît dans la liste des cours ; il pourra être changé plus tard.
+              {formulaire.mode === 'creer' && formulaire.parentId
+                ? 'Un sous-dossier range une partie d’un cours. Il prend la couleur du cours. Son nom pourra être changé plus tard.'
+                : 'Un dossier regroupe les documents d’un même cours. Son nom apparaît dans la liste des cours ; il pourra être changé plus tard.'}
             </p>
+            {!(formulaire.mode === 'creer' ? formulaire.parentId : dossiers.find(x => x.id === formulaire.id)?.parentId) && (
             <fieldset className="mt-3">
               <legend className="text-base font-semibold">Couleur du cours</legend>
               <p className="text-base text-[var(--text2)]">Une couleur de plus pour reconnaître le cours. Son nom reste toujours écrit.</p>
@@ -443,9 +559,10 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
                 ))}
               </div>
             </fieldset>
+            )}
             {erreurNom && <p className="plai-error mt-1" role="alert">{erreurNom}</p>}
             <div className="mt-2 flex gap-2">
-              <button type="submit" className="plai-btn min-h-[44px]">{formulaire.mode === 'creer' ? 'Créer le dossier' : 'Enregistrer'}</button>
+              <button type="submit" className="plai-btn min-h-[44px]">{formulaire.mode === 'creer' ? (formulaire.parentId ? 'Créer le sous-dossier' : 'Créer le dossier') : 'Enregistrer'}</button>
               <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => setFormulaire(null)}>Annuler</button>
             </div>
           </form>
@@ -456,11 +573,11 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
         <div className="carte-accueil">
           <p className="pastille">Gratuit · Sans compte · Tout reste sur cet appareil</p>
           <h1 className="titre-accueil mt-3">
-            {filtre.type === 'tous' ? (
+            {enRecherche ? 'Résultats de la recherche' : filtre.type === 'tous' ? (
               <>Annoter une fiche <span className="accent">comme sur un cahier</span></>
             ) : titre}
           </h1>
-          {filtre.type === 'tous' ? (
+          {enRecherche ? blocRecherche : filtre.type === 'tous' ? (
             <>
               {blocCartes}
               {blocDocuments}

@@ -80,4 +80,27 @@ describe('envoi et réception d’un cours', () => {
     expect(await cible.listerDossiers()).toEqual([]);
     expect(await cible.lister()).toEqual([]);
   });
+
+  it('les sous-dossiers voyagent avec le cours et sont recréés', async () => {
+    const source = creerIndexedDBAdapter(base());
+    const fr = await coursAvecDocs(source, 'Français', ['Lecture']);
+    await source.enregistrerDossier({ id: 'g', nom: 'Grammaire', cree: 2, parentId: fr.id });
+    const doc = ajouterObjet(nouveauDocVierge('Dictée', 'p3p6'), 0, trait);
+    await source.enregistrer(doc);
+    await source.deplacer(doc.id, 'g');
+    const envoi = (await preparerEnvoi(source, fr))!;
+    expect(envoi.nombre).toBe(2);
+
+    const cible = creerIndexedDBAdapter(base());
+    const r = await importerCours(cible, await buf(envoi.fichier), []);
+    const dossiers = await cible.listerDossiers();
+    const sous = dossiers.find(d => d.nom === 'Grammaire');
+    expect(sous?.parentId).toBe(r.dossier.id);
+    const metas = await cible.lister();
+    expect(metas.find(m => m.titre === 'Dictée')?.dossierId).toBe(sous?.id);
+    expect(metas.find(m => m.titre === 'Lecture')?.dossierId).toBe(r.dossier.id);
+    // Recevoir une 2e fois réutilise le cours et le sous-dossier : pas de doublon.
+    await importerCours(cible, await buf(envoi.fichier), dossiers);
+    expect((await cible.listerDossiers()).filter(d => d.nom === 'Grammaire')).toHaveLength(1);
+  });
 });

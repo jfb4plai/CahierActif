@@ -18,6 +18,6 @@ export interface StorageAdapter {
   deplacer(id: string, dossierId: string | null): Promise<void>;
   listerDossiers(): Promise<Dossier[]>;
   enregistrerDossier(d: Dossier): Promise<void>;
-  /** Les documents du dossier ne sont pas supprimés : ils passent « sans dossier ». */
+  /** Supprime aussi les sous-dossiers. Les documents ne sont pas supprimés : ils passent « sans dossier ». */
   supprimerDossier(id: string): Promise<void>;
 }

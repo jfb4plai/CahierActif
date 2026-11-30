@@ -68,12 +68,16 @@ export function creerIndexedDBAdapter(nomBase = 'cahieractif'): StorageAdapter {
     },
     async supprimerDossier(id) {
       const tx = (await db).transaction(['dossiers', 'meta'], 'readwrite');
+      // Le dossier et ses sous-dossiers partent ensemble ; les documents ne sont jamais supprimés.
+      const tous: Dossier[] = await tx.objectStore('dossiers').getAll();
+      const supprimes = new Set([id, ...tous.filter(d => d.parentId === id).map(d => d.id)]);
       let curseur = await tx.objectStore('meta').openCursor();
       while (curseur) {
-        if ((curseur.value as MetaDoc).dossierId === id) await curseur.update(sansDossier(curseur.value as MetaDoc));
+        const m = curseur.value as MetaDoc;
+        if (m.dossierId && supprimes.has(m.dossierId)) await curseur.update(sansDossier(m));
         curseur = await curseur.continue();
       }
-      await Promise.all([tx.objectStore('dossiers').delete(id), tx.done]);
+      await Promise.all([...[...supprimes].map(i => tx.objectStore('dossiers').delete(i)), tx.done]);
     },
   };
 }
