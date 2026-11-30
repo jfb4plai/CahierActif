@@ -10,7 +10,7 @@ import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILL
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, mesurerAngles, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
 import { marqueDe } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
@@ -80,6 +80,10 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [alignementTexte, setAlignementTexte] = useState<AlignementTexte>(ALIGNEMENT_DEFAUT);
   const [interligneTexte, setInterligneTexte] = useState(INTERLIGNE_DEFAUT);
   const [retraitTexte, setRetraitTexte] = useState(false);
+  const [grasTexte, setGrasTexte] = useState(false);
+  const [soulignTexte, setSoulignTexte] = useState(false);
+  // Mesure des nouveaux angles : cachée par défaut, pour que l'élève mesure d'abord lui-même.
+  const [mesureAngle, setMesureAngle] = useState(false);
   const surligneur = outil === 'surligneur';
   // Le surligneur a sa palette et son épaisseur fixes ; les autres outils partagent l'encre.
   const couleur = surligneur ? couleurSurligneur : couleurEncre;
@@ -268,12 +272,23 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const alignementsChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return t ? alignementDe(t) : 'gauche'; }));
   const interlignesChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return t ? interligneDe(t) : INTERLIGNE_DEFAUT; }));
   const retraitsChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return !!t?.retrait; }));
-  const appliquerMiseEnForme = (patch: { alignement?: AlignementTexte; interligne?: number; retrait?: boolean }) => {
+  const grasChoisis = new Set(textesChoisis.map(o => !!(o.type === 'texte' && o.gras)));
+  const soulignesChoisis = new Set(textesChoisis.map(o => !!(o.type === 'texte' && o.souligne)));
+  const appliquerMiseEnForme = (patch: { alignement?: AlignementTexte; interligne?: number; retrait?: boolean; gras?: boolean; souligne?: boolean }) => {
     if (selection && textesChoisis.length > 0) commit(formaterTextes(dernier.current, selection.page, idsChoisis, patch));
   };
   const choisirAlignement = (a: AlignementTexte) => { if (outil === 'texte') setAlignementTexte(a); else appliquerMiseEnForme({ alignement: a }); };
   const choisirInterligne = (n: number) => { if (outil === 'texte') setInterligneTexte(n); else appliquerMiseEnForme({ interligne: n }); };
   const choisirRetrait = (r: boolean) => { if (outil === 'texte') setRetraitTexte(r); else appliquerMiseEnForme({ retrait: r }); };
+  const choisirGras = (g: boolean) => { if (outil === 'texte') setGrasTexte(g); else appliquerMiseEnForme({ gras: g }); };
+  const choisirSouligne = (s: boolean) => { if (outil === 'texte') setSoulignTexte(s); else appliquerMiseEnForme({ souligne: s }); };
+  // Angles choisis (outil Sélectionner ou Angle) : leur mesure s'affiche ou non ; avec l'outil Angle, réglage des nouveaux angles.
+  const anglesChoisis = objetsChoisis.filter(o => o.type === 'angle');
+  const mesuresChoisies = new Set(anglesChoisis.map(o => !!(o.type === 'angle' && o.mesure)));
+  const choisirMesure = (afficher: boolean) => {
+    setMesureAngle(afficher);
+    if (selection && anglesChoisis.length > 0) commit(mesurerAngles(dernier.current, selection.page, idsChoisis, afficher));
+  };
   // Droites choisies (outil Sélectionner ou Droite) : leur marque se change ; avec l'outil Droite, elle vaut pour les nouvelles droites.
   const droitesChoisies = objetsChoisis.filter(o => o.type === 'droite');
   const marquesChoisies = new Set(droitesChoisies.map(o => (o.type === 'droite' ? marqueDe(o) : 'point')));
@@ -412,17 +427,22 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     surligneur: surligneur || (outil === 'selectionner' && tousSurligneur)
       ? { mode: modeSurligneur, setMode: setModeSurligneur, afficherMode: surligneur, epaisseur: epaisseurSurligneurAffichee, setEpaisseur: choisirEpaisseurSurligneur, couleur: couleurSurligneur }
       : undefined,
+    mesureAngle: outil === 'angle'
+      ? { valeur: anglesChoisis.length > 0 && mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : mesureAngle, onChoisir: choisirMesure }
+      : anglesChoisis.length > 0 ? { valeur: mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : null, onChoisir: choisirMesure } : undefined,
     marqueDroite: outil === 'droite'
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     miseEnForme: outil === 'texte'
-      ? { alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait }
+      ? { alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte, onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait, onGras: choisirGras, onSouligne: choisirSouligne }
       : textesChoisis.length > 0
         ? {
           alignement: alignementsChoisis.size === 1 ? [...alignementsChoisis][0] : null,
           interligne: interlignesChoisis.size === 1 ? [...interlignesChoisis][0] : null,
           retrait: retraitsChoisis.size === 1 ? [...retraitsChoisis][0] : null,
-          onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait,
+          gras: grasChoisis.size === 1 ? [...grasChoisis][0] : null,
+          souligne: soulignesChoisis.size === 1 ? [...soulignesChoisis][0] : null,
+          onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait, onGras: choisirGras, onSouligne: choisirSouligne,
         }
         : undefined,
     tailleTexte: outil === 'texte'
@@ -475,7 +495,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
-            miseEnFormeTexte={{ alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte }}
+            mesureAngle={mesureAngle}
+            miseEnFormeTexte={{ alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte }}
             photoUrl={photoUrls[doc.pages[i].origine ?? i]}
             modeSurligneur={modeSurligneur}
             lissage={RAYON_LISSAGE[reglages.lissage]}

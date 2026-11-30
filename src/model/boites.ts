@@ -10,7 +10,7 @@ export type ObjetBoite = Exclude<Objet, Trait>;
 
 /** Hauteur estimée (sans mesurer la police) : retours à la ligne selon la largeur de la zone, interligne choisi. */
 export function hauteurTexte(t: Texte): number {
-  return mettreEnPage(t, mesureApprochee(t.taillePt)).hauteur;
+  return mettreEnPage(t, mesureApprochee(t.taillePt, t.gras)).hauteur;
 }
 
 export function boiteObjet(o: ObjetBoite): Boite {

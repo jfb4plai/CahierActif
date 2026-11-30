@@ -44,6 +44,8 @@ export type PropsOutils = {
   };
   /** Marque des points d'une droite (point ou croix) : `valeur` null = marques différentes parmi les droites choisies. */
   marqueDroite?: { valeur: MarqueDroite | null; onChoisir: (m: MarqueDroite) => void };
+  /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */
+  mesureAngle?: { valeur: boolean | null; onChoisir: (afficher: boolean) => void };
   /** Mise en forme du texte (alignement, interligne, retrait) : une valeur null = valeurs différentes parmi les textes choisis. */
   miseEnForme?: {
     alignement: AlignementTexte | null;
@@ -52,6 +54,11 @@ export type PropsOutils = {
     onAlignement: (a: AlignementTexte) => void;
     onInterligne: (n: number) => void;
     onRetrait: (r: boolean) => void;
+    /** Gras et souligné : proposés au secondaire seulement (le bandeau ne les montre pas aux autres niveaux). */
+    gras: boolean | null;
+    souligne: boolean | null;
+    onGras: (g: boolean) => void;
+    onSouligne: (s: boolean) => void;
   };
   /** Taille du texte (points) : `valeur` null = tailles différentes parmi les textes choisis. */
   tailleTexte?: { valeur: number | null; onChoisir: (pt: number) => void };

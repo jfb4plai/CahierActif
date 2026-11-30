@@ -1,20 +1,22 @@
 import { useMemo } from 'react';
-import { Group, Text } from 'react-konva';
+import { Group, Line, Text } from 'react-konva';
 import { ptVersMm } from '../lib/units';
-import { interligneDe, mettreEnPage, type Mesure } from '../model/texte';
+import { epaisseurSouligne, interligneDe, mettreEnPage, type Mesure } from '../model/texte';
 import type { Texte } from '../model/types';
 
 let contexte: CanvasRenderingContext2D | null = null;
 
-/** Mesure d'Arial au canvas : largeur à 100 px ramenée à la taille du texte (mm). */
-export function mesureArial(taillePt: number): Mesure {
-  if (!contexte) {
-    contexte = document.createElement('canvas').getContext('2d');
-    if (contexte) contexte.font = '100px Arial';
-  }
+/** Mesure d'Arial (normal ou gras) au canvas : largeur à 100 px ramenée à la taille du texte (mm). */
+export function mesureArial(taillePt: number, gras = false): Mesure {
+  if (!contexte) contexte = document.createElement('canvas').getContext('2d');
   const ctx = contexte;
   const taille = ptVersMm(taillePt);
-  return s => (ctx ? (ctx.measureText(s).width / 100) * taille : s.length * 0.52 * taille);
+  const police = gras ? 'bold 100px Arial' : '100px Arial';
+  return s => {
+    if (!ctx) return s.length * (gras ? 0.56 : 0.52) * taille;
+    ctx.font = police;
+    return (ctx.measureText(s).width / 100) * taille;
+  };
 }
 
 /**
@@ -23,18 +25,22 @@ export function mesureArial(taillePt: number): Mesure {
  */
 export function TexteVue({ o }: { o: Texte }) {
   const mep = useMemo(
-    () => mettreEnPage(o, mesureArial(o.taillePt)),
+    () => mettreEnPage(o, mesureArial(o.taillePt, o.gras)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [o.texte, o.largeur, o.taillePt, o.alignement, o.interligne, o.retrait],
+    [o.texte, o.largeur, o.taillePt, o.alignement, o.interligne, o.retrait, o.gras, o.souligne],
   );
   const taille = ptVersMm(o.taillePt);
   return (
     <Group x={o.x} y={o.y}>
       {mep.lignes.flatMap((l, i) =>
         l.segments.map((s, j) => (
-          <Text key={`${i}-${j}`} x={s.x} y={l.y} text={s.texte} fontFamily="Arial" fontSize={taille} lineHeight={interligneDe(o)} fill={o.couleur} />
+          <Text key={`${i}-${j}`} x={s.x} y={l.y} text={s.texte} fontFamily="Arial" fontStyle={o.gras ? 'bold' : 'normal'}
+            fontSize={taille} lineHeight={interligneDe(o)} fill={o.couleur} />
         )),
       )}
+      {mep.lignes.map((l, i) => l.souligne && (
+        <Line key={`s${i}`} points={[l.souligne.x1, l.souligne.y, l.souligne.x2, l.souligne.y]} stroke={o.couleur} strokeWidth={epaisseurSouligne(o.taillePt)} />
+      ))}
     </Group>
   );
 }

@@ -106,3 +106,28 @@ describe('formaterTextes', () => {
     expect(b.alignement).toBeUndefined();
   });
 });
+
+describe('gras et souligné', () => {
+  it('souligné : un seul trait par ligne, du premier au dernier mot, y compris en justifié', () => {
+    const m = mettreEnPage(t('un deux trois quatre cinq six', { souligne: true, alignement: 'justifie' }), mesure);
+    const l0 = m.lignes[0];
+    expect(l0.souligne).toBeDefined();
+    expect(l0.souligne!.x1).toBe(0);
+    expect(l0.souligne!.x2).toBeCloseTo(40, 6); // jusqu'au bord droit : pas de trous entre les mots
+    expect(l0.souligne!.y).toBeGreaterThan(l0.y); // sous le haut de la ligne
+    expect(m.lignes[1].souligne!.x2).toBeCloseTo(mesure('cinq six'), 6);
+  });
+  it('pas de trait sans souligné ni sur une ligne vide', () => {
+    expect(mettreEnPage(t('un'), mesure).lignes[0].souligne).toBeUndefined();
+    expect(mettreEnPage(t('a\n\nb', { souligne: true }), mesure).lignes[1].souligne).toBeUndefined();
+  });
+  it('le gras élargit les lettres : plus de lignes dans une même zone (estimation)', () => {
+    const phrase = 'Une phrase assez longue pour passer à la ligne plusieurs fois dans cette zone';
+    expect(hauteurTexte(t(phrase, { gras: true, largeur: 50 }))).toBeGreaterThanOrEqual(hauteurTexte(t(phrase, { largeur: 50 })));
+  });
+  it('formaterTextes applique gras et souligné aux textes choisis', () => {
+    let doc = ajouterObjet(nouveauDocVierge('t', 'secondaire'), 0, t('un', { id: 'g' }));
+    doc = formaterTextes(doc, 0, ['g'], { gras: true, souligne: true });
+    expect(doc.pages[0].objets[0]).toMatchObject({ gras: true, souligne: true });
+  });
+});

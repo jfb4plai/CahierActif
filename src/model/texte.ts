@@ -32,11 +32,16 @@ export type Mesure = (s: string) => number;
 
 /** Largeur moyenne d'un caractère d'Arial (en fraction de la taille) : sert à estimer une hauteur sans mesurer. */
 const LARGEUR_MOYENNE_EM = 0.52;
-export const mesureApprochee = (taillePt: number): Mesure => s => s.length * LARGEUR_MOYENNE_EM * ptVersMm(taillePt);
+const LARGEUR_MOYENNE_GRAS_EM = 0.56;
+export const mesureApprochee = (taillePt: number, gras = false): Mesure => s => s.length * (gras ? LARGEUR_MOYENNE_GRAS_EM : LARGEUR_MOYENNE_EM) * ptVersMm(taillePt);
 
 /** Un morceau à écrire : `x` est le décalage depuis le bord gauche de la zone, `y` le haut de la ligne (mm). */
 export type Segment = { texte: string; x: number };
-export type LigneTexte = { y: number; segments: Segment[] };
+/** Trait de soulignement d'une ligne : de x1 à x2 (depuis le bord gauche de la zone), à y (depuis le haut de la zone). */
+export type Soulignement = { x1: number; x2: number; y: number };
+export type LigneTexte = { y: number; segments: Segment[]; souligne?: Soulignement };
+/** Épaisseur (mm) du trait de soulignement pour une taille de texte donnée. */
+export const epaisseurSouligne = (taillePt: number): number => Math.max(0.15, ptVersMm(taillePt) * 0.06);
 export type MiseEnPage = { lignes: LigneTexte[]; hauteur: number; hauteurLigne: number };
 
 /** Coupe un mot trop long pour la zone, caractère par caractère. */
@@ -112,7 +117,13 @@ export function mettreEnPage(t: Texte, mesure: Mesure): MiseEnPage {
         let x = debut;
         segments = groupe.map(m => { const s = { texte: m, x }; x += mesure(m) + ecart; return s; });
       } else segments = [{ texte, x: debut }];
-      lignes.push({ y, segments });
+      // Souligné : un seul trait par ligne, du premier au dernier mot (pas de trous entre les mots d'un texte justifié).
+      let souligne: Soulignement | undefined;
+      if (t.souligne && segments.length > 0) {
+        const dernier = segments[segments.length - 1];
+        souligne = { x1: segments[0].x, x2: dernier.x + mesure(dernier.texte), y: y + hauteurLigne / 2 + 0.42 * taille };
+      }
+      lignes.push({ y, segments, ...(souligne ? { souligne } : {}) });
     });
   }
   return { lignes, hauteur: Math.max(1, lignes.length) * hauteurLigne, hauteurLigne };

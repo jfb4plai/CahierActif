@@ -53,8 +53,10 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Affiche la mesure des nouveaux angles. */
+  mesureAngle: boolean;
   /** Mise en forme des nouveaux textes (et du texte en cours de saisie). */
-  miseEnFormeTexte: { alignement: AlignementTexte; interligne: number; retrait: boolean };
+  miseEnFormeTexte: { alignement: AlignementTexte; interligne: number; retrait: boolean; gras: boolean; souligne: boolean };
   /** Document de photos : la photo de cette page, affichée sous les annotations. */
   photoUrl?: string;
   /** Surligneur : « libre » suit le doigt, « lineaire » trace une droite du début à la fin du glissé. */
@@ -618,7 +620,7 @@ export function PageVue(p: Props) {
       if (sv && Math.hypot(sv.x - dernier.x, sv.y - dernier.y) >= COTE_MIN_ANGLE_MM) {
         const pts = [...an.pts, sv];
         if (pts.length === 3) {
-          const ang = creerAngle(pts[0], pts[1], pts[2], p.couleur, p.epaisseur);
+          const ang = creerAngle(pts[0], pts[1], pts[2], p.couleur, p.epaisseur, p.mesureAngle);
           if (ang) {
             angleRef.current = null;
             setAngleEnCours(null);
@@ -783,16 +785,16 @@ export function PageVue(p: Props) {
   };
 
   // Les options de mise en forme changent pendant la saisie : elles valent tout de suite pour le texte en cours.
-  const { alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi } = p.miseEnFormeTexte;
+  const { alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi, gras: grasChoisi, souligne: soulignChoisi } = p.miseEnFormeTexte;
   useEffect(() => {
     const ed = editionRef.current;
     if (!ed) return;
     const t = ed.texte;
-    if (t.alignement === alignChoisi && t.interligne === interChoisi && !!t.retrait === retraitChoisi) return;
-    const suivant = { ...ed, texte: { ...t, alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi } };
+    if (t.alignement === alignChoisi && t.interligne === interChoisi && !!t.retrait === retraitChoisi && !!t.gras === grasChoisi && !!t.souligne === soulignChoisi) return;
+    const suivant = { ...ed, texte: { ...t, alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi, gras: grasChoisi, souligne: soulignChoisi } };
     editionRef.current = suivant;
     setEdition(suivant);
-  }, [alignChoisi, interChoisi, retraitChoisi]);
+  }, [alignChoisi, interChoisi, retraitChoisi, grasChoisi, soulignChoisi]);
 
   const deplacerEdition = (dx: number, dy: number) => {
     const ed = editionRef.current;
@@ -976,7 +978,7 @@ export function PageVue(p: Props) {
               const [s, a, b] = [...angleEnCours.pts, ...(angleEnCours.suiveur ? [angleEnCours.suiveur] : [])];
               // Un seul côté posé : on montre ce côté ; avec le second, l'angle complet et son arc.
               return b
-                ? <Group listening={false}><AngleVue o={{ s, a, b, couleur: p.couleur, epaisseur: p.epaisseur }} /></Group>
+                ? <Group listening={false}><AngleVue o={{ s, a, b, couleur: p.couleur, epaisseur: p.epaisseur, mesure: p.mesureAngle }} /></Group>
                 : <Line points={[s.x, s.y, a.x, a.y]} stroke={p.couleur} strokeWidth={p.epaisseur} lineCap="round" listening={false} />;
             })()}
             {droiteEnCours && (
@@ -1028,7 +1030,7 @@ export function PageVue(p: Props) {
         </Stage>
       )}
       {p.cacheLigne && <CacheLigneVue pxMm={p.pxMm} y={p.cacheLigne.y} lignes={p.cacheLigne.lignes} hauteurPageMm={page.hauteurMm} onFin={p.onCacheLigne} />}
-      {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} onFin={p.onLoupe} />}
+      {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} pdf={p.pdf} pdfPage={page.origine ?? p.pageIndex} contenu={objetsAffiches} onFin={p.onLoupe} />}
       {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} />}
       {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} onChange={majMaths} onFin={finMaths} />}
       {dialogue?.type === 'operation' && (

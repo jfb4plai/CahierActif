@@ -86,7 +86,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
     const h = Math.max(el.scrollHeight, taillePx * interligne);
     el.style.height = `${h}px`;
     setHauteurPx(h);
-  }, [valeur, texte.largeur, texte.taillePt, texte.interligne, texte.alignement, texte.retrait, pxMm, taillePx, interligne]);
+  }, [valeur, texte.largeur, texte.taillePt, texte.interligne, texte.alignement, texte.retrait, texte.gras, pxMm, taillePx, interligne]);
 
   // Les poignées ne doivent jamais couvrir le texte : déplacement au-dessus s'il y a la place, sinon sous le bloc ;
   // largeur de chaque côté, au milieu de la hauteur.
@@ -155,6 +155,8 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
         fontSize: taillePx,
         lineHeight: interligne,
         textAlign: CSS_ALIGNEMENT[alignementDe(texte)],
+        fontWeight: texte.gras ? 'bold' : 'normal',
+        textDecoration: texte.souligne ? 'underline' : 'none',
         // Aperçu du retrait : le navigateur ne décale que la toute première ligne (l'écran définitif le fait pour chaque paragraphe).
         textIndent: texte.retrait ? RETRAIT_MM * pxMm : 0,
         color: texte.couleur,

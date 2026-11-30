@@ -2,9 +2,9 @@ import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts }
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { DEMI_CROIX_MM, droiteSurPage, marqueDe, rayonPoint } from '../model/droites';
 import { ptVersMm } from '../lib/units';
-import { pointsArc } from '../model/angles';
+import { positionMesure, pointsMarque, texteMesure } from '../model/angles';
 import { cheminsPage } from '../model/formes';
-import { interligneDe, mettreEnPage } from '../model/texte';
+import { epaisseurSouligne, interligneDe, mettreEnPage } from '../model/texte';
 import { motifFond } from '../model/fonds';
 import type { CahierDoc, Objet, Page } from '../model/types';
 import { K, X, Y, couleur, encodable, origine } from './origine';
@@ -21,7 +21,7 @@ function dessinerFond(p: PDFPage, page: Page) {
   for (const r of m.ronds) p.drawCircle({ x: X(r0, r.x), y: Y(r0, r.y), size: r.r * K, color: couleur(r.couleur) });
 }
 
-function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page) {
+function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras: PDFFont) {
   const r0 = origine(p);
   if (o.type === 'trait') {
     if (o.points.length === 1) {
@@ -60,8 +60,14 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page) {
       p.drawLine({ start: { x: X(r0, x1), y: Y(r0, y1) }, end: { x: X(r0, x2), y: Y(r0, y2) }, thickness: o.epaisseur * K, color: couleur(o.couleur), lineCap: LineCapStyle.Round });
     trait(o.s.x, o.s.y, o.a.x, o.a.y);
     trait(o.s.x, o.s.y, o.b.x, o.b.y);
-    const arc = pointsArc(o);
-    for (let i = 1; i < arc.length; i++) trait(arc[i - 1].x, arc[i - 1].y, arc[i].x, arc[i].y);
+    const marque = pointsMarque(o); // arc de cercle, ou coin pour un angle droit
+    for (let i = 1; i < marque.length; i++) trait(marque[i - 1].x, marque[i - 1].y, marque[i].x, marque[i].y);
+    if (o.mesure) {
+      const m = positionMesure(o);
+      const s = encodable(font, texteMesure(o));
+      const taille = 10; // points
+      p.drawText(s, { x: X(r0, m.x) - font.widthOfTextAtSize(s, taille) / 2, y: Y(r0, m.y) - taille * 0.35, size: taille, font, color: couleur(o.couleur) });
+    }
     return;
   }
   if (o.type === 'forme') {
@@ -79,12 +85,20 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page) {
   if (!o.texte.trim()) return;
   // Mêmes lignes qu'à l'écran (mettreEnPage), mesurées avec la police du PDF (Helvetica = les mêmes largeurs qu'Arial).
   // Ligne de base : haut de la ligne + demi-interligne + jambage supérieur.
+  const f = o.gras ? fontGras : font; // gras : Helvetica Bold (mêmes largeurs qu'Arial Gras)
   const taille = ptVersMm(o.taillePt);
-  const mesure = (s: string) => (font.widthOfTextAtSize(encodable(font, s), 100) / 100) * taille;
+  const mesure = (s: string) => (f.widthOfTextAtSize(encodable(f, s), 100) / 100) * taille;
   const decalage = (interligneDe(o) / 2 + 0.3) * o.taillePt;
   for (const ligne of mettreEnPage(o, mesure).lignes) {
     for (const seg of ligne.segments) {
-      p.drawText(encodable(font, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font, color: couleur(o.couleur) });
+      p.drawText(encodable(f, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font: f, color: couleur(o.couleur) });
+    }
+    if (ligne.souligne) {
+      p.drawLine({
+        start: { x: X(r0, o.x + ligne.souligne.x1), y: Y(r0, o.y + ligne.souligne.y) },
+        end: { x: X(r0, o.x + ligne.souligne.x2), y: Y(r0, o.y + ligne.souligne.y) },
+        thickness: epaisseurSouligne(o.taillePt) * K, color: couleur(o.couleur),
+      });
     }
   }
 }
@@ -118,13 +132,14 @@ export async function exporterPdf(doc: CahierDoc, options: OptionsExport = {}): 
   out.setTitle(doc.titre);
   out.setCreator('CahierActif (PLAI)');
   const font = await out.embedFont(StandardFonts.Helvetica);
+  const fontGras = await out.embedFont(StandardFonts.HelveticaBold);
   for (let i = 0; i < doc.pages.length; i++) {
     const page = doc.pages[i];
     const p = out.getPage(i);
     dessinerFond(p, page);
     for (const o of page.objets) {
       if (o.type === 'expression') await dessinerExpression(p, origine(p), o, font, out, options.rendreExpression);
-      else dessinerObjet(p, o, font, page);
+      else dessinerObjet(p, o, font, page, fontGras);
     }
   }
   return out.save();

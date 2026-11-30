@@ -29,6 +29,8 @@ export type Texte = {
   alignement?: AlignementTexte;
   interligne?: number; // 1, 1,5 ou 2
   retrait?: boolean; // première ligne de chaque paragraphe décalée de 10 mm
+  gras?: boolean; // secondaire
+  souligne?: boolean; // secondaire
 };
 
 export type Operateur = '+' | '-' | '×' | '÷';
@@ -147,6 +149,7 @@ export type Angle = {
   b: Point;
   couleur: string;
   epaisseur: number; // mm
+  mesure?: boolean; // affiche la mesure de l'angle en degrés (absent = non : l'élève la lit d'abord lui-même)
 };
 
 /** Étendu par le plan 2 (géométrie). */

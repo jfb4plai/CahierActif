@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { creerAngle, distPointAngle, ouvertureDeg, pointsArc, rayonArc } from './angles';
+import { creerAngle, distPointAngle, estDroit, ouvertureDeg, pointsArc, pointsCoinDroit, pointsMarque, positionMesure, rayonArc, texteMesure } from './angles';
 import { boiteObjet } from './boites';
 import { objetTouche } from './gomme';
-import { ajouterObjet, deplacerObjet, nouveauDocVierge } from './ops';
+import { ajouterObjet, deplacerObjet, mesurerAngles, nouveauDocVierge } from './ops';
 import type { Angle } from './types';
 
 const S = { x: 50, y: 50 };
@@ -59,7 +59,10 @@ describe('pointsArc', () => {
 describe('angle dans le document', () => {
   it('toucher : un côté, l’arc, mais pas le vide', () => {
     expect(distPointAngle({ x: 70, y: 50 }, droit)).toBeCloseTo(0, 6); // sur le côté droit
-    expect(distPointAngle({ x: 50 + 8 * Math.cos(Math.PI / 4), y: 50 - 8 * Math.sin(Math.PI / 4) }, droit)).toBeLessThan(0.1); // sur l'arc
+    expect(distPointAngle({ x: 54, y: 46 }, droit)).toBeLessThan(0.1); // sur le coin de l'angle droit
+    const ouvert = creerAngle(S, { x: 90, y: 50 }, { x: 20, y: 20 }, '#000000', 0.8)!; // angle obtus : arc
+    const surArc = pointsArc(ouvert)[Math.floor(pointsArc(ouvert).length / 2)];
+    expect(distPointAngle(surArc, ouvert)).toBeLessThan(0.1); // sur l'arc
     expect(objetTouche(droit, { x: 120, y: 120 }, 1)).toBe(false);
     expect(objetTouche(droit, { x: 70, y: 50 }, 1)).toBe(true);
   });
@@ -74,5 +77,52 @@ describe('angle dans le document', () => {
     expect(o.s).toEqual({ x: 55, y: 47 });
     expect(o.a).toEqual({ x: 95, y: 47 });
     expect(o.b).toEqual({ x: 55, y: 7 });
+  });
+});
+
+describe('angle droit : coin « à la belge »', () => {
+  it('un angle de 90° est marqué d’un coin (deux petits traits perpendiculaires), pas d’un arc', () => {
+    const coin = pointsCoinDroit(droit)!;
+    expect(coin).toHaveLength(3);
+    expect(coin[0].x).toBeCloseTo(54, 6); // sur le côté vers la droite, à 4 mm du sommet
+    expect(coin[0].y).toBeCloseTo(50, 6);
+    expect(coin[1].x).toBeCloseTo(54, 6); // le coin du carré
+    expect(coin[1].y).toBeCloseTo(46, 6);
+    expect(coin[2].x).toBeCloseTo(50, 6); // sur le côté vers le haut
+    expect(coin[2].y).toBeCloseTo(46, 6);
+    expect(pointsMarque(droit)).toEqual(coin);
+  });
+  it('à 1,5° près seulement : 91° est droit, 93° ne l’est pas (arc)', () => {
+    const a91 = creerAngle(S, { x: 90, y: 50 }, { x: 50 - 40 * Math.sin(Math.PI / 180), y: 50 - 40 * Math.cos(Math.PI / 180) }, '#000000', 0.8)!;
+    const a93 = creerAngle(S, { x: 90, y: 50 }, { x: 50 - 40 * Math.sin(3 * Math.PI / 180), y: 50 - 40 * Math.cos(3 * Math.PI / 180) }, '#000000', 0.8)!;
+    expect(estDroit(a91)).toBe(true);
+    expect(estDroit(a93)).toBe(false);
+    expect(pointsCoinDroit(a93)).toBeNull();
+    expect(pointsMarque(a93)).toEqual(pointsArc(a93));
+  });
+  it('côtés courts : le coin reste dans l’angle (40 % du côté le plus court)', () => {
+    const court = creerAngle(S, { x: 60, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8)!;
+    expect(pointsCoinDroit(court)![0].x).toBeCloseTo(54, 6);
+    const tresCourt = creerAngle(S, { x: 55, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8)!;
+    expect(pointsCoinDroit(tresCourt)![0].x).toBeCloseTo(52, 6); // 0,4 × 5 mm
+  });
+});
+
+describe('mesure de l’angle', () => {
+  it('texte en degrés entiers, posé sur la bissectrice à l’intérieur de l’angle', () => {
+    expect(texteMesure(droit)).toBe('90°');
+    const m = positionMesure(droit);
+    expect(m.x).toBeGreaterThan(S.x); // à droite du sommet
+    expect(m.y).toBeLessThan(S.y); // au-dessus du sommet
+    expect(m.x - S.x).toBeCloseTo(S.y - m.y, 6); // bissectrice à 45°
+  });
+  it('par défaut la mesure est cachée ; elle s’affiche sur demande, angle par angle', () => {
+    expect(droit.mesure).toBeUndefined();
+    expect(creerAngle(S, { x: 90, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8, true)!.mesure).toBe(true);
+    let doc = ajouterObjet(nouveauDocVierge('t', 'p3p6'), 0, droit);
+    doc = mesurerAngles(doc, 0, [droit.id], true);
+    expect((doc.pages[0].objets[0] as Angle).mesure).toBe(true);
+    doc = mesurerAngles(doc, 0, [droit.id], false);
+    expect((doc.pages[0].objets[0] as Angle).mesure).toBe(false);
   });
 });

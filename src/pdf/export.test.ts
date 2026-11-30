@@ -106,6 +106,13 @@ describe('exporterPdf', () => {
     }
   });
 
+  it('texte en gras et souligné : exporté sans perdre un mot, et plus lourd qu’un texte simple', async () => {
+    const simple = await exporterPdf(ajouterObjet(nouveauDocVierge('T', 'secondaire'), 0, { id: 't', type: 'texte', x: 20, y: 30, largeur: 80, texte: 'Un titre important', taillePt: 14, couleur: '#000000' }));
+    const style = await exporterPdf(ajouterObjet(nouveauDocVierge('T', 'secondaire'), 0, { id: 't', type: 'texte', x: 20, y: 30, largeur: 80, texte: 'Un titre important', taillePt: 14, couleur: '#000000', gras: true, souligne: true }));
+    expect(await texteDe(style, 1)).toContain('titre important');
+    expect(style.byteLength).toBeGreaterThan(simple.byteLength); // police grasse embarquée + trait de soulignement
+  });
+
   it('photos de feuilles : une page par photo, à la taille prévue, photo posée en fond, annotations par-dessus', async () => {
     const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
     const img = { mime: 'image/png' as const, data: png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer };

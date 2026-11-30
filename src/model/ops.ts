@@ -162,6 +162,12 @@ export function epaissirObjets(doc: CahierDoc, i: number, ids: string[], epaisse
   }));
 }
 
+/** Affiche ou cache la mesure des angles choisis ; les autres objets sont ignorés. */
+export function mesurerAngles(doc: CahierDoc, i: number, ids: string[], mesure: boolean): CahierDoc {
+  const s = new Set(ids);
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'angle' ? { ...o, mesure } : o)) }));
+}
+
 /** Marque (point ou croix) appliquée aux droites choisies ; les autres objets sont ignorés. */
 export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque: MarqueDroite): CahierDoc {
   const s = new Set(ids);
@@ -169,7 +175,7 @@ export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque:
 }
 
 /** Mise en forme (alignement, interligne, retrait) appliquée aux textes choisis ; les autres objets sont ignorés. */
-export function formaterTextes(doc: CahierDoc, i: number, ids: string[], patch: Partial<Pick<Texte, 'alignement' | 'interligne' | 'retrait'>>): CahierDoc {
+export function formaterTextes(doc: CahierDoc, i: number, ids: string[], patch: Partial<Pick<Texte, 'alignement' | 'interligne' | 'retrait' | 'gras' | 'souligne'>>): CahierDoc {
   const s = new Set(ids);
   return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'texte' ? { ...o, ...patch } : o)) }));
 }

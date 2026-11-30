@@ -33,5 +33,5 @@ export function PdfCanvas({ pdf, pageIndex, pxMm }: Props) {
     };
   }, [pdf, pageIndex, pxMm]);
 
-  return <canvas ref={ref} className="absolute inset-0" aria-hidden />;
+  return <canvas ref={ref} data-pdf className="absolute inset-0" aria-hidden />;
 }

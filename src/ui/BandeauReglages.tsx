@@ -76,7 +76,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -122,7 +122,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
         <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième : la droite passe par les deux. Les points se déplacent ensuite avec Sélectionner.</p>
       )}
       {p.outil === 'angle' && (
-        <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : l’arc de cercle est tracé dans l’angle. Les trois points se déplacent ensuite avec Sélectionner.</p>
+        <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle, un coin s’il est droit (90°). Les trois points se déplacent ensuite avec Sélectionner.</p>
       )}
       {p.outil === 'formes' && (
         <div role="group" aria-label="Forme à tracer" className={CONTENEUR_SEGMENTS}>
@@ -207,6 +207,28 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
               Retrait
             </button>
           </div>
+          {p.niveau === 'secondaire' && (
+            <div role="group" aria-label="Style des caractères" className="flex flex-wrap items-center gap-2">
+              <span className="text-base">Style</span>
+              <button type="button" className={`${p.miseEnForme.gras ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE} !font-bold`} aria-pressed={!!p.miseEnForme.gras}
+                title="Texte en gras" onClick={() => p.miseEnForme?.onGras(!p.miseEnForme.gras)}>
+                Gras
+              </button>
+              <button type="button" className={`${p.miseEnForme.souligne ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE} !underline`} aria-pressed={!!p.miseEnForme.souligne}
+                title="Texte souligné" onClick={() => p.miseEnForme?.onSouligne(!p.miseEnForme.souligne)}>
+                Souligné
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {p.mesureAngle && (
+        <div role="group" aria-label="Mesure de l'angle" className="flex flex-wrap items-center gap-2">
+          <button type="button" className={`${p.mesureAngle.valeur ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE}`} aria-pressed={!!p.mesureAngle.valeur}
+            title="Écrit la mesure de l’angle en degrés. À activer après avoir mesuré soi-même, pour vérifier."
+            onClick={() => p.mesureAngle?.onChoisir(!p.mesureAngle.valeur)}>
+            Afficher la mesure
+          </button>
         </div>
       )}
       {p.marqueDroite && (
