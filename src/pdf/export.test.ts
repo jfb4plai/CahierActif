@@ -96,6 +96,16 @@ describe('exporterPdf', () => {
     expect(avecAngle.byteLength).toBeGreaterThan(sansAngle.byteLength);
   });
 
+  it('texte long : passe à la ligne dans la zone, centré, à droite ou justifié, sans perdre un mot', async () => {
+    const phrase = 'Une phrase assez longue pour passer plusieurs fois à la ligne dans une zone étroite';
+    for (const alignement of ['gauche', 'centre', 'droite', 'justifie'] as const) {
+      let d = nouveauDocVierge('T', 'p3p6');
+      d = ajouterObjet(d, 0, { id: 't', type: 'texte', x: 20, y: 30, largeur: 50, texte: phrase, taillePt: 12, couleur: '#000000', alignement, interligne: 2, retrait: true });
+      const lu = (await texteDe(await exporterPdf(d), 1)).replace(/\s+/g, ' ');
+      for (const mot of phrase.split(' ')) expect(lu).toContain(mot);
+    }
+  });
+
   it('photos de feuilles : une page par photo, à la taille prévue, photo posée en fond, annotations par-dessus', async () => {
     const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
     const img = { mime: 'image/png' as const, data: png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer };

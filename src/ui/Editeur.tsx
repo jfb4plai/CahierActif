@@ -6,14 +6,14 @@ import type { Reglages } from '../lib/reglages';
 import { versCahier } from '../fichier/cahier';
 import { annuler, creer, peutAnnuler, peutRetablir, pousser, retablir, type Historique } from '../model/history';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MM } from '../lib/couleurs';
-import { TAILLE_TEXTE_DEFAUT_PT } from '../model/texte';
+import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILLE_TEXTE_DEFAUT_PT } from '../model/texte';
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, grouperObjets, marquerDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
 import { marqueDe } from '../model/droites';
-import type { CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
+import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
 import { ouvrirPdf, type PDFDocumentProxy } from '../pdf/pdfjs';
@@ -76,6 +76,10 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [modeSurligneur, setModeSurligneur] = useState<'libre' | 'lineaire'>('libre');
   const [epaisseurSurligneur, setEpaisseurSurligneur] = useState(SURLIGNEUR_EPAISSEUR_MM);
   const [taillePtTexte, setTaillePtTexte] = useState(TAILLE_TEXTE_DEFAUT_PT);
+  // Mise en forme des nouveaux textes (outil Texte) ; elle vaut aussi pour le texte en cours de saisie.
+  const [alignementTexte, setAlignementTexte] = useState<AlignementTexte>(ALIGNEMENT_DEFAUT);
+  const [interligneTexte, setInterligneTexte] = useState(INTERLIGNE_DEFAUT);
+  const [retraitTexte, setRetraitTexte] = useState(false);
   const surligneur = outil === 'surligneur';
   // Le surligneur a sa palette et son épaisseur fixes ; les autres outils partagent l'encre.
   const couleur = surligneur ? couleurSurligneur : couleurEncre;
@@ -259,6 +263,17 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     if (outil === 'texte') { setTaillePtTexte(pt); return; }
     if (selection && textesChoisis.length > 0) commit(redimensionnerTextes(dernier.current, selection.page, idsChoisis, pt));
   };
+  // Mise en forme : textes choisis (outil Sélectionner) ou, avec l'outil Texte, réglage des nouveaux textes et du texte en cours.
+  const unTexte = (o: (typeof textesChoisis)[number]) => (o.type === 'texte' ? o : null);
+  const alignementsChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return t ? alignementDe(t) : 'gauche'; }));
+  const interlignesChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return t ? interligneDe(t) : INTERLIGNE_DEFAUT; }));
+  const retraitsChoisis = new Set(textesChoisis.map(o => { const t = unTexte(o); return !!t?.retrait; }));
+  const appliquerMiseEnForme = (patch: { alignement?: AlignementTexte; interligne?: number; retrait?: boolean }) => {
+    if (selection && textesChoisis.length > 0) commit(formaterTextes(dernier.current, selection.page, idsChoisis, patch));
+  };
+  const choisirAlignement = (a: AlignementTexte) => { if (outil === 'texte') setAlignementTexte(a); else appliquerMiseEnForme({ alignement: a }); };
+  const choisirInterligne = (n: number) => { if (outil === 'texte') setInterligneTexte(n); else appliquerMiseEnForme({ interligne: n }); };
+  const choisirRetrait = (r: boolean) => { if (outil === 'texte') setRetraitTexte(r); else appliquerMiseEnForme({ retrait: r }); };
   // Droites choisies (outil Sélectionner ou Droite) : leur marque se change ; avec l'outil Droite, elle vaut pour les nouvelles droites.
   const droitesChoisies = objetsChoisis.filter(o => o.type === 'droite');
   const marquesChoisies = new Set(droitesChoisies.map(o => (o.type === 'droite' ? marqueDe(o) : 'point')));
@@ -400,6 +415,16 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     marqueDroite: outil === 'droite'
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
+    miseEnForme: outil === 'texte'
+      ? { alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait }
+      : textesChoisis.length > 0
+        ? {
+          alignement: alignementsChoisis.size === 1 ? [...alignementsChoisis][0] : null,
+          interligne: interlignesChoisis.size === 1 ? [...interlignesChoisis][0] : null,
+          retrait: retraitsChoisis.size === 1 ? [...retraitsChoisis][0] : null,
+          onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait,
+        }
+        : undefined,
     tailleTexte: outil === 'texte'
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
@@ -450,6 +475,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
+            miseEnFormeTexte={{ alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte }}
             photoUrl={photoUrls[doc.pages[i].origine ?? i]}
             modeSurligneur={modeSurligneur}
             lissage={RAYON_LISSAGE[reglages.lissage]}

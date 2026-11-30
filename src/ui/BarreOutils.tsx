@@ -1,4 +1,4 @@
-import type { Fond, MarqueDroite, Niveau, TypeForme } from '../model/types';
+import type { AlignementTexte, Fond, MarqueDroite, Niveau, TypeForme } from '../model/types';
 import { COULEURS_SURLIGNEUR } from '../lib/couleurs';
 import { FONDS } from '../model/fonds';
 import { FORMES } from '../model/formes';
@@ -44,6 +44,15 @@ export type PropsOutils = {
   };
   /** Marque des points d'une droite (point ou croix) : `valeur` null = marques différentes parmi les droites choisies. */
   marqueDroite?: { valeur: MarqueDroite | null; onChoisir: (m: MarqueDroite) => void };
+  /** Mise en forme du texte (alignement, interligne, retrait) : une valeur null = valeurs différentes parmi les textes choisis. */
+  miseEnForme?: {
+    alignement: AlignementTexte | null;
+    interligne: number | null;
+    retrait: boolean | null;
+    onAlignement: (a: AlignementTexte) => void;
+    onInterligne: (n: number) => void;
+    onRetrait: (r: boolean) => void;
+  };
   /** Taille du texte (points) : `valeur` null = tailles différentes parmi les textes choisis. */
   tailleTexte?: { valeur: number | null; onChoisir: (pt: number) => void };
   /** Palette affichée ; null = aucune (outil Sélectionner sans objet choisi). */

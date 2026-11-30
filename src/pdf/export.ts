@@ -1,8 +1,10 @@
 import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { DEMI_CROIX_MM, droiteSurPage, marqueDe, rayonPoint } from '../model/droites';
+import { ptVersMm } from '../lib/units';
 import { pointsArc } from '../model/angles';
 import { cheminsPage } from '../model/formes';
+import { interligneDe, mettreEnPage } from '../model/texte';
 import { motifFond } from '../model/fonds';
 import type { CahierDoc, Objet, Page } from '../model/types';
 import { K, X, Y, couleur, encodable, origine } from './origine';
@@ -75,16 +77,16 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page) {
   if (o.type === 'repere') return dessinerRepere(p, r0, o, font);
   if (o.type === 'expression') return; // asynchrone : traité dans exporterPdf
   if (!o.texte.trim()) return;
-  // Ligne de base approximative : haut du cadre + demi-interligne + jambage supérieur.
-  p.drawText(encodable(font, o.texte), {
-    x: X(r0, o.x),
-    y: Y(r0, o.y) - o.taillePt * 1.05,
-    size: o.taillePt,
-    font,
-    lineHeight: o.taillePt * 1.5,
-    maxWidth: o.largeur * K,
-    color: couleur(o.couleur),
-  });
+  // Mêmes lignes qu'à l'écran (mettreEnPage), mesurées avec la police du PDF (Helvetica = les mêmes largeurs qu'Arial).
+  // Ligne de base : haut de la ligne + demi-interligne + jambage supérieur.
+  const taille = ptVersMm(o.taillePt);
+  const mesure = (s: string) => (font.widthOfTextAtSize(encodable(font, s), 100) / 100) * taille;
+  const decalage = (interligneDe(o) / 2 + 0.3) * o.taillePt;
+  for (const ligne of mettreEnPage(o, mesure).lignes) {
+    for (const seg of ligne.segments) {
+      p.drawText(encodable(font, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font, color: couleur(o.couleur) });
+    }
+  }
 }
 
 // Source PDF : copie des octets (le document en mémoire reste intact). Sinon : pages créées, photo en fond.

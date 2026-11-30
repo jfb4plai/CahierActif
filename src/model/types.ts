@@ -14,6 +14,8 @@ export type Trait = {
   surligneur?: boolean;
 };
 
+export type AlignementTexte = 'gauche' | 'centre' | 'droite' | 'justifie';
+
 export type Texte = {
   id: string;
   type: 'texte';
@@ -23,6 +25,10 @@ export type Texte = {
   texte: string;
   taillePt: number;
   couleur: string;
+  // Mise en forme ; absent = comme avant (gauche, interligne 1,5, sans retrait).
+  alignement?: AlignementTexte;
+  interligne?: number; // 1, 1,5 ou 2
+  retrait?: boolean; // première ligne de chaque paragraphe décalée de 10 mm
 };
 
 export type Operateur = '+' | '-' | '×' | '÷';

@@ -1,17 +1,16 @@
-import { ptVersMm } from '../lib/units';
 import { boiteForme } from './formes';
 import { geometrieFraction } from '../maths/fraction';
 import { geometrieOperation } from '../maths/operation';
 import { geometrieRepere } from '../maths/repere';
+import { mesureApprochee, mettreEnPage } from './texte';
 import type { Objet, Texte, Trait } from './types';
 
 export type Boite = { x: number; y: number; largeur: number; hauteur: number };
 export type ObjetBoite = Exclude<Objet, Trait>;
 
-/** Hauteur approximative : une ligne par saut de ligne explicite, interligne 1,5. */
+/** Hauteur estimée (sans mesurer la police) : retours à la ligne selon la largeur de la zone, interligne choisi. */
 export function hauteurTexte(t: Texte): number {
-  const lignes = Math.max(1, t.texte.split('\n').length);
-  return lignes * ptVersMm(t.taillePt) * 1.5;
+  return mettreEnPage(t, mesureApprochee(t.taillePt)).hauteur;
 }
 
 export function boiteObjet(o: ObjetBoite): Boite {

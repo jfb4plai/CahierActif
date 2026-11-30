@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MAX_MM, SURLIGNEUR_EPAISSEUR_MIN_MM, SURLIGNEUR_EPAISSEUR_PAS_MM, SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { FORMES } from '../model/formes';
 import { OUTILS } from '../model/outils';
-import { TAILLES_TEXTE_PT } from '../model/texte';
+import { ALIGNEMENTS, INTERLIGNES, TAILLES_TEXTE_PT } from '../model/texte';
 import { COULEURS, EPAISSEURS, type PropsOutils } from './BarreOutils';
 import { CONTENEUR_SEGMENTS, OPTION_CHOISIE, OUTIL_GRIS, SEGMENT, SEGMENT_ACTIF } from './ColonneOutils';
 import { IconeUi } from './iconesOutils';
@@ -76,7 +76,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.marqueDroite || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -175,6 +175,37 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
             {/* Aperçu : un trait de la vraie épaisseur (1 mm ≈ 3,78 px à 100 %) */}
             <span aria-hidden className="inline-block w-14 shrink-0 rounded-sm"
               style={{ height: `${Math.max(2, p.surligneur.epaisseur * 3.78)}px`, background: p.surligneur.couleur, opacity: SURLIGNEUR_OPACITE }} />
+          </div>
+        </div>
+      )}
+      {p.miseEnForme && (
+        <div role="group" aria-label="Mise en forme du texte" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div role="group" aria-label="Alignement" className="flex flex-wrap items-center gap-2">
+            <span className="text-base">Alignement</span>
+            <div className={CONTENEUR_SEGMENTS}>
+              {ALIGNEMENTS.map(a => (
+                <button key={a.id} type="button" className={p.miseEnForme?.alignement === a.id ? SEGMENT_ACTIF : SEGMENT}
+                  aria-pressed={p.miseEnForme?.alignement === a.id} title={a.aide} onClick={() => p.miseEnForme?.onAlignement(a.id)}>
+                  {a.libelle}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-label="Paragraphe" className="flex flex-wrap items-center gap-2">
+            <span className="text-base">Interligne</span>
+            <div className={CONTENEUR_SEGMENTS}>
+              {INTERLIGNES.map(i => (
+                <button key={i.valeur} type="button" className={p.miseEnForme?.interligne === i.valeur ? SEGMENT_ACTIF : SEGMENT}
+                  aria-pressed={p.miseEnForme?.interligne === i.valeur} title={i.aide} onClick={() => p.miseEnForme?.onInterligne(i.valeur)}>
+                  {i.libelle}
+                </button>
+              ))}
+            </div>
+            <button type="button" className={`${p.miseEnForme.retrait ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE}`} aria-pressed={!!p.miseEnForme.retrait}
+              title="Décale d’environ 1 cm la première ligne de chaque paragraphe (un paragraphe commence après chaque saut de ligne)"
+              onClick={() => p.miseEnForme?.onRetrait(!p.miseEnForme.retrait)}>
+              Retrait
+            </button>
           </div>
         </div>
       )}

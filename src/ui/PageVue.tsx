@@ -14,10 +14,11 @@ import { lisserTrait } from '../model/lissage';
 import { effacerPartiel, objetTouche } from '../model/gomme';
 import { ajouterObjet, deplacerObjets, membresDuGroupe, modifierObjet, remplacerObjet, supprimerObjet } from '../model/ops';
 import { boiteDe, objetSous } from '../model/selection';
-import type { ObjetBoite } from '../model/boites';
+import { hauteurTexte, type ObjetBoite } from '../model/boites';
+import { bordGaucheTexte, largeurTexteBornee } from '../model/texte';
 import { OUTIL_TYPE, type OutilId } from '../model/outils';
 import { nouvelId } from '../model/types';
-import type { CahierDoc, Droite, MarqueDroite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
+import type { AlignementTexte, CahierDoc, Droite, MarqueDroite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
 import { creerFraction } from '../maths/fraction';
 import { creerOperation, geometrieOperation, type ParamsOperation } from '../maths/operation';
 import { ajouterPoint, creerRepere, type ParamsRepere } from '../maths/repere';
@@ -29,6 +30,7 @@ import { DialogueRepere } from './maths/DialogueRepere';
 import { EditionMaths } from './maths/EditionMaths';
 import { FormeMaths } from './maths/Formes';
 import { AngleVue } from './AngleVue';
+import { TexteVue } from './TexteVue';
 import { DroiteVue } from './DroiteVue';
 import { FormeVue } from './FormeVue';
 import { InstrumentVue } from './InstrumentVue';
@@ -51,6 +53,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Mise en forme des nouveaux textes (et du texte en cours de saisie). */
+  miseEnFormeTexte: { alignement: AlignementTexte; interligne: number; retrait: boolean };
   /** Document de photos : la photo de cette page, affichée sous les annotations. */
   photoUrl?: string;
   /** Surligneur : « libre » suit le doigt, « lineaire » trace une droite du début à la fin du glissé. */
@@ -149,8 +153,7 @@ const CoucheObjets = memo(function CoucheObjets({ objets, idMasque, idEdition, f
             onTransformEnd={node => onTransforme(o, node)} />
         ) : o.type === 'texte' ? (
           idMasque === o.id ? null : (
-            <Text key={o.id} x={o.x} y={o.y} width={o.largeur} text={o.texte} fontFamily="Arial"
-              fontSize={ptVersMm(o.taillePt)} lineHeight={1.5} fill={o.couleur} />
+            <TexteVue key={o.id} o={o} />
           )
         ) : (
           <FormeMaths key={o.id} o={o} enEdition={idEdition === o.id} draggable={false} onDragEnd={() => undefined} />
@@ -704,7 +707,7 @@ export function PageVue(p: Props) {
       if (!nouveau) onCommit(doc => supprimerObjet(doc, pageIndex, texte.id));
       return;
     }
-    onCommit(doc => (nouveau ? ajouterObjet(doc, pageIndex, { ...texte, texte: valeur }) : modifierObjet(doc, pageIndex, texte.id, { texte: valeur, x: texte.x, y: texte.y })));
+    onCommit(doc => (nouveau ? ajouterObjet(doc, pageIndex, { ...texte, texte: valeur }) : modifierObjet(doc, pageIndex, texte.id, { ...texte, texte: valeur })));
   };
 
   const ouvrirMaths = (e: EnEditionMaths) => {
@@ -758,7 +761,7 @@ export function PageVue(p: Props) {
       const x = q.x + largeur > page.largeurMm - 2 ? Math.max(0, page.largeurMm - 2 - largeur) : q.x;
       // Le point touché est le bas de la première ligne : le texte s'écrit juste au-dessus des pointillés.
       const y = Math.max(0, q.y - ptVersMm(p.taillePtTexte) * 1.5);
-      ouvrirEdition({ texte: { id: nouvelId(), type: 'texte', x, y, largeur, texte: '', taillePt: p.taillePtTexte, couleur: p.couleur }, nouveau: true });
+      ouvrirEdition({ texte: { id: nouvelId(), type: 'texte', x, y, largeur, texte: '', taillePt: p.taillePtTexte, couleur: p.couleur, ...p.miseEnFormeTexte }, nouveau: true });
     } else if (type === 'operation' || type === 'repere') {
       setDialogue({ type, x: q.x, y: q.y });
     } else if (type === 'fraction') {
@@ -767,6 +770,29 @@ export function PageVue(p: Props) {
       ouvrirMaths({ objet: { id: nouvelId(), type: 'expression', x: q.x, y: q.y, latex: '', taillePt: 16, couleur: p.couleur, largeurMm: 10, hauteurMm: 8 }, nouveau: true });
     }
   };
+
+  // Poignées de largeur pendant la saisie : le bord gauche ou droit bouge, la zone reste dans la page et garde une largeur minimale.
+  const redimensionnerEdition = (cote: 'gauche' | 'droite', dx: number) => {
+    const ed = editionRef.current;
+    if (!ed) return;
+    const { x, largeur } = ed.texte;
+    const nouveau = cote === 'droite' ? { x, largeur: largeurTexteBornee(largeur + dx, x, page.largeurMm) } : bordGaucheTexte(x, largeur, x + dx);
+    const suivant = { ...ed, texte: { ...ed.texte, ...nouveau } };
+    editionRef.current = suivant;
+    setEdition(suivant);
+  };
+
+  // Les options de mise en forme changent pendant la saisie : elles valent tout de suite pour le texte en cours.
+  const { alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi } = p.miseEnFormeTexte;
+  useEffect(() => {
+    const ed = editionRef.current;
+    if (!ed) return;
+    const t = ed.texte;
+    if (t.alignement === alignChoisi && t.interligne === interChoisi && !!t.retrait === retraitChoisi) return;
+    const suivant = { ...ed, texte: { ...t, alignement: alignChoisi, interligne: interChoisi, retrait: retraitChoisi } };
+    editionRef.current = suivant;
+    setEdition(suivant);
+  }, [alignChoisi, interChoisi, retraitChoisi]);
 
   const deplacerEdition = (dx: number, dy: number) => {
     const ed = editionRef.current;
@@ -812,6 +838,23 @@ export function PageVue(p: Props) {
   const majPoignee = (cle: 'a' | 'b' | 's', node: Konva.Node, id: string) => {
     brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, { [cle]: { x: node.x(), y: node.y() } } as Partial<Droite>);
     setBrouillon(brouillonRef.current);
+  };
+  const majPoigneeTexte = (cote: 'gauche' | 'droite', node: Konva.Node, id: string) => {
+    const orig = p.doc.pages[p.pageIndex].objets.find(o => o.id === id);
+    if (!orig || orig.type !== 'texte') return;
+    const nouveau = cote === 'droite'
+      ? { x: orig.x, largeur: largeurTexteBornee(node.x() - orig.x, orig.x, page.largeurMm) }
+      : bordGaucheTexte(orig.x, orig.largeur, node.x());
+    node.y(orig.y + hauteurTexte(orig) / 2); // la poignée glisse seulement à l'horizontale
+    brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, nouveau);
+    setBrouillon(brouillonRef.current);
+  };
+  const finPoigneeTexte = (cote: 'gauche' | 'droite', node: Konva.Node, id: string) => {
+    majPoigneeTexte(cote, node, id);
+    const final = brouillonRef.current;
+    brouillonRef.current = null;
+    setBrouillon(null);
+    if (final) p.onCommit(final);
   };
   const finPoignee = (cle: 'a' | 'b' | 's', node: Konva.Node, id: string) => {
     majPoignee(cle, node, id);
@@ -861,6 +904,8 @@ export function PageVue(p: Props) {
   const formeSelectionnee = selectionnee?.type === 'forme' ? selectionnee : undefined;
   const droiteSelectionnee = selectionnee?.type === 'droite' ? selectionnee : undefined;
   const angleSelectionne = selectionnee?.type === 'angle' ? selectionnee : undefined;
+  // Texte choisi (outil Sélectionner) : deux poignées de largeur au milieu de ses bords gauche et droit.
+  const texteSelectionne = p.outil === 'selectionner' && selectionnee?.type === 'texte' && !edition ? selectionnee : undefined;
   // Cadres pointillés : un par objet choisi ; une forme ou une droite seule a ses poignées à la place.
   const objetsChoisis = surSelection ? objetsAffiches.filter(o => p.selectionIds.includes(o.id)) : [];
   const boitesSelection = objetsChoisis
@@ -945,6 +990,17 @@ export function PageVue(p: Props) {
                 stroke="#0f6e56" strokeWidth={0.6} dash={[2, 1.5]} />
             ))}
           </Layer>
+          {texteSelectionne && (
+            <Layer>
+              {(['gauche', 'droite'] as const).map(cote => (
+                <Circle key={cote} name="poignee-droite" x={cote === 'gauche' ? texteSelectionne.x : texteSelectionne.x + texteSelectionne.largeur}
+                  y={texteSelectionne.y + hauteurTexte(texteSelectionne) / 2} radius={4}
+                  fill="#ffffff" stroke="#0f6e56" strokeWidth={0.6} draggable
+                  onDragMove={e => majPoigneeTexte(cote, e.target, texteSelectionne.id)}
+                  onDragEnd={e => finPoigneeTexte(cote, e.target, texteSelectionne.id)} />
+              ))}
+            </Layer>
+          )}
           {angleSelectionne && (
             <Layer>
               {(['s', 'a', 'b'] as const).map(cle => (
@@ -973,7 +1029,7 @@ export function PageVue(p: Props) {
       )}
       {p.cacheLigne && <CacheLigneVue pxMm={p.pxMm} y={p.cacheLigne.y} lignes={p.cacheLigne.lignes} hauteurPageMm={page.hauteurMm} onFin={p.onCacheLigne} />}
       {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} onFin={p.onLoupe} />}
-      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} />}
+      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} />}
       {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} onChange={majMaths} onFin={finMaths} />}
       {dialogue?.type === 'operation' && (
         <DialogueOperation
