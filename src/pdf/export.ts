@@ -1,6 +1,7 @@
 import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
-import { droiteSurPage } from '../model/droites';
+import { DEMI_CROIX_MM, droiteSurPage, marqueDe, rayonPoint } from '../model/droites';
+import { pointsArc } from '../model/angles';
 import { cheminsPage } from '../model/formes';
 import { motifFond } from '../model/fonds';
 import type { CahierDoc, Objet, Page } from '../model/types';
@@ -42,10 +43,23 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page) {
       p.drawLine({ start: { x: X(r0, x1), y: Y(r0, y1) }, end: { x: X(r0, x2), y: Y(r0, y2) }, thickness: o.epaisseur * K, color: couleur(o.couleur), lineCap: LineCapStyle.Round });
     const s = droiteSurPage(o, page.largeurMm, page.hauteurMm);
     if (s) trait(s.x1, s.y1, s.x2, s.y2);
-    for (const q of [o.a, o.b]) { // une croix sur chaque point
-      trait(q.x - 1.2, q.y - 1.2, q.x + 1.2, q.y + 1.2);
-      trait(q.x - 1.2, q.y + 1.2, q.x + 1.2, q.y - 1.2);
+    for (const q of [o.a, o.b]) { // une marque sur chaque point : rond plein (diamètre = 2 × épaisseur) ou croix
+      if (marqueDe(o) === 'point') {
+        p.drawCircle({ x: X(r0, q.x), y: Y(r0, q.y), size: rayonPoint(o.epaisseur) * K, color: couleur(o.couleur) });
+      } else {
+        trait(q.x - DEMI_CROIX_MM, q.y - DEMI_CROIX_MM, q.x + DEMI_CROIX_MM, q.y + DEMI_CROIX_MM);
+        trait(q.x - DEMI_CROIX_MM, q.y + DEMI_CROIX_MM, q.x + DEMI_CROIX_MM, q.y - DEMI_CROIX_MM);
+      }
     }
+    return;
+  }
+  if (o.type === 'angle') {
+    const trait = (x1: number, y1: number, x2: number, y2: number) =>
+      p.drawLine({ start: { x: X(r0, x1), y: Y(r0, y1) }, end: { x: X(r0, x2), y: Y(r0, y2) }, thickness: o.epaisseur * K, color: couleur(o.couleur), lineCap: LineCapStyle.Round });
+    trait(o.s.x, o.s.y, o.a.x, o.a.y);
+    trait(o.s.x, o.s.y, o.b.x, o.b.y);
+    const arc = pointsArc(o);
+    for (let i = 1; i < arc.length; i++) trait(arc[i - 1].x, arc[i - 1].y, arc[i].x, arc[i].y);
     return;
   }
   if (o.type === 'forme') {

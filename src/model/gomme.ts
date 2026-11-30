@@ -1,3 +1,4 @@
+import { distPointAngle } from './angles';
 import { boiteObjet, hauteurTexte } from './boites';
 import { distPointDroite } from './droites';
 import { formeTouchee } from './formes';
@@ -23,6 +24,7 @@ export function objetTouche(o: Objet, p: Point, rayon: number): boolean {
   if (o.type === 'trait') return traitTouche(o, p, rayon);
   if (o.type === 'forme') return formeTouchee(o, p, rayon);
   if (o.type === 'droite') return distPointDroite(p, o.a, o.b) <= rayon + o.epaisseur / 2;
+  if (o.type === 'angle') return distPointAngle(p, o) <= rayon + o.epaisseur / 2;
   const b = boiteObjet(o);
   return p.x >= b.x - rayon && p.x <= b.x + b.largeur + rayon && p.y >= b.y - rayon && p.y <= b.y + b.hauteur + rayon;
 }

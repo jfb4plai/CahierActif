@@ -3,7 +3,7 @@ import { Group, Image as KImage, Line, Rect, Text } from 'react-konva';
 import type Konva from 'konva';
 import { couleurColonne, geometrieOperation, valeurCellule } from '../../maths/operation';
 import { geometrieFraction } from '../../maths/fraction';
-import { MARGE_MM, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../../maths/repere';
+import { MARGE_MM, axesAvecFleches, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../../maths/repere';
 import { ptVersMm } from '../../lib/units';
 import type { Expression, Fraction, ObjetMaths, OperationPosee, Repere } from '../../model/types';
 
@@ -67,13 +67,17 @@ function FormeRepere({ o, ...g0 }: Commun & { o: Repere }) {
   const bas = g.hauteur - MARGE_MM;
   const ox = rx(g.origine.x);
   const oy = ry(g.origine.y);
+  const ax = axesAvecFleches(o);
   return (
     <Group x={o.x} y={o.y} draggable={g0.draggable} onDragEnd={e => g0.onDragEnd(e.target)}>
       <Rect width={g.largeur} height={g.hauteur} fill="rgba(0,0,0,0)" />
       {g.graduationsX.map(t => <Line key={`gx${t.valeur}`} points={[rx(t.position), haut, rx(t.position), bas]} stroke="#e5e7eb" strokeWidth={0.15} />)}
       {g.graduationsY.map(t => <Line key={`gy${t.valeur}`} points={[gauche, ry(t.position), droite, ry(t.position)]} stroke="#e5e7eb" strokeWidth={0.15} />)}
-      <Line points={[gauche, oy, droite, oy]} stroke={o.couleur} strokeWidth={0.4} />
-      <Line points={[ox, haut, ox, bas]} stroke={o.couleur} strokeWidth={0.4} />
+      {/* Axes prolongés d'une flèche vers le +infini (droite pour x, haut pour y). */}
+      <Line points={[rx(ax.axeX.x1), ry(ax.axeX.y1), rx(ax.axeX.x2), ry(ax.axeX.y2)]} stroke={o.couleur} strokeWidth={0.4} />
+      <Line points={[rx(ax.axeY.x1), ry(ax.axeY.y1), rx(ax.axeY.x2), ry(ax.axeY.y2)]} stroke={o.couleur} strokeWidth={0.4} />
+      <Line points={ax.teteX.flatMap(q => [rx(q.x), ry(q.y)])} stroke={o.couleur} strokeWidth={0.4} lineCap="round" lineJoin="round" />
+      <Line points={ax.teteY.flatMap(q => [rx(q.x), ry(q.y)])} stroke={o.couleur} strokeWidth={0.4} lineCap="round" lineJoin="round" />
       {g.graduationsX.filter(t => t.valeur !== 0).map(t => (
         <Text key={`lx${t.valeur}`} x={rx(t.position) - 4} y={oy + 1.2} width={8} text={formatNombre(t.valeur)} align="center" fontFamily="Arial" fontSize={2.8} fill={o.couleur} />
       ))}

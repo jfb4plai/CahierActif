@@ -34,6 +34,11 @@ export function boiteObjet(o: ObjetBoite): Boite {
     }
     case 'forme':
       return boiteForme(o);
+    case 'angle': {
+      const x = Math.min(o.s.x, o.a.x, o.b.x);
+      const y = Math.min(o.s.y, o.a.y, o.b.y);
+      return { x, y, largeur: Math.max(o.s.x, o.a.x, o.b.x) - x, hauteur: Math.max(o.s.y, o.a.y, o.b.y) - y };
+    }
     case 'droite': {
       const x = Math.min(o.a.x, o.b.x);
       const y = Math.min(o.a.y, o.b.y);

@@ -1,5 +1,5 @@
 import { nouvelId } from './types';
-import type { Droite, Point } from './types';
+import type { Droite, MarqueDroite, Point } from './types';
 
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
 
@@ -37,10 +37,17 @@ export function distPointDroite(p: Point, a: Point, b: Point): number {
 export const ECART_MIN_DROITE = 2; // mm : deux points plus proches ne définissent pas une droite sûre
 
 /** Droite par deux points posés sur la feuille ; null s'ils sont trop proches. */
-export function creerDroite(a: Point, b: Point, couleur: string, epaisseur: number): Droite | null {
+export function creerDroite(a: Point, b: Point, couleur: string, epaisseur: number, marque: MarqueDroite = 'point'): Droite | null {
   if (Math.hypot(b.x - a.x, b.y - a.y) < ECART_MIN_DROITE) return null;
-  return { id: nouvelId(), type: 'droite', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, couleur, epaisseur };
+  return { id: nouvelId(), type: 'droite', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, couleur, epaisseur, marque };
 }
+
+/** Marque d'une droite : les droites enregistrées sans choix gardent leur croix. */
+export const marqueDe = (d: Pick<Droite, 'marque'>): MarqueDroite => d.marque ?? 'croix';
+
+/** Demi-côté (mm) de la croix et rayon (mm) du point : le point a un diamètre double de l'épaisseur du trait. */
+export const DEMI_CROIX_MM = 1.2;
+export const rayonPoint = (epaisseur: number): number => epaisseur;
 
 /** Segment à dessiner sur une page de largeur × hauteur (mm). */
 export function droiteSurPage(d: Droite, largeur: number, hauteur: number): Segment | null {

@@ -5,6 +5,7 @@ import { decider, type EtatStylet } from '../input/pointerPolicy';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { ptVersMm, ratioPixelsMax } from '../lib/units';
 import { motifFond, type Motif } from '../model/fonds';
+import { COTE_MIN_ANGLE_MM, creerAngle } from '../model/angles';
 import { creerDroite } from '../model/droites';
 import { formeContient, formeDepuisGlisse } from '../model/formes';
 import { aimanter, SEUIL_AIMANT_PX } from '../model/aimantation';
@@ -16,7 +17,7 @@ import { boiteDe, objetSous } from '../model/selection';
 import type { ObjetBoite } from '../model/boites';
 import { OUTIL_TYPE, type OutilId } from '../model/outils';
 import { nouvelId } from '../model/types';
-import type { CahierDoc, Droite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
+import type { CahierDoc, Droite, MarqueDroite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
 import { creerFraction } from '../maths/fraction';
 import { creerOperation, geometrieOperation, type ParamsOperation } from '../maths/operation';
 import { ajouterPoint, creerRepere, type ParamsRepere } from '../maths/repere';
@@ -27,6 +28,7 @@ import { DialogueOperation } from './maths/DialogueOperation';
 import { DialogueRepere } from './maths/DialogueRepere';
 import { EditionMaths } from './maths/EditionMaths';
 import { FormeMaths } from './maths/Formes';
+import { AngleVue } from './AngleVue';
 import { DroiteVue } from './DroiteVue';
 import { FormeVue } from './FormeVue';
 import { InstrumentVue } from './InstrumentVue';
@@ -47,6 +49,8 @@ type Props = {
   pdf: PDFDocumentProxy | null;
   niveau: Niveau;
   formeChoisie: TypeForme;
+  /** Marque des points des nouvelles droites. */
+  marqueDroite: MarqueDroite;
   /** Document de photos : la photo de cette page, affichée sous les annotations. */
   photoUrl?: string;
   /** Surligneur : « libre » suit le doigt, « lineaire » trace une droite du début à la fin du glissé. */
@@ -88,6 +92,8 @@ type Edition = { texte: Texte; nouveau: boolean };
 type ObjetSaisi = { objet: Objet; ids: string[]; depart: Point; bouge: boolean; selection: boolean; dejaSelectionne: boolean };
 // Droite en cours : premier point `a` posé ; `b` suit le doigt ; `seconde` = le premier point est posé, on attend le second.
 type DroiteEnCours = { a: Point; b: Point | null; seconde: boolean };
+// Angle en cours : points déjà posés (sommet, puis un point par côté) ; `suiveur` = le point suivant, qui suit le doigt jusqu'au relâchement.
+type AngleEnCours = { pts: Point[]; suiveur: Point | null };
 // Forme en cours de tracé : le glissé va de `debut` à `fin`.
 type TraceForme = { debut: Point; fin: Point };
 type EnEditionMaths = { objet: ObjetMaths; nouveau: boolean };
@@ -136,6 +142,8 @@ const CoucheObjets = memo(function CoucheObjets({ objets, idMasque, idEdition, f
           )
         ) : o.type === 'droite' ? (
           <DroiteVue key={o.id} o={o} largeur={largeurPage} hauteur={hauteurPage} />
+        ) : o.type === 'angle' ? (
+          <Group key={o.id}><AngleVue o={o} /></Group>
         ) : o.type === 'forme' ? (
           <FormeVue key={o.id} o={o} draggable={formesEditables} onDragEnd={node => onDeplace(o, node)}
             onTransformEnd={node => onTransforme(o, node)} />
@@ -160,6 +168,8 @@ export function PageVue(p: Props) {
   const [enCours, setEnCours] = useState<Point[] | null>(null);
   const droiteRef = useRef<DroiteEnCours | null>(null);
   const [droiteEnCours, setDroiteEnCours] = useState<DroiteEnCours | null>(null);
+  const angleRef = useRef<AngleEnCours | null>(null);
+  const [angleEnCours, setAngleEnCours] = useState<AngleEnCours | null>(null);
   const traceFormeRef = useRef<TraceForme | null>(null);
   const [traceForme, setTraceForme] = useState<TraceForme | null>(null);
   const transformeur = useRef<Konva.Transformer>(null);
@@ -465,6 +475,15 @@ export function PageVue(p: Props) {
       setDroiteEnCours(droiteRef.current);
       return;
     }
+    if (p.outil === 'angle') {
+      p.onSelection([]);
+      pointeurActif.current = e.evt.pointerId;
+      const an = angleRef.current;
+      // Premier toucher : le sommet. Les deux suivants : un point sur chaque côté, qui suit le doigt jusqu'au relâchement (ajustable).
+      angleRef.current = an ? { ...an, suiveur: aimante(q) } : { pts: [aimante(q)], suiveur: null };
+      setAngleEnCours(angleRef.current);
+      return;
+    }
     if (p.outil === 'selectionner') {
       const cible = objetSous(objets, q, 2.5);
       const membres = cible ? membresDuGroupe(objets, cible.id) : [];
@@ -526,6 +545,12 @@ export function PageVue(p: Props) {
       // Glissé depuis le premier point : le second suit le doigt (même geste que les formes).
       if (dr.seconde || Math.hypot(q.x - dr.a.x, q.y - dr.a.y) >= SEUIL_GLISSER) droiteRef.current = { ...dr, b: aimante(q) };
       setDroiteEnCours(droiteRef.current);
+    } else if (angleRef.current) {
+      const an = angleRef.current;
+      const dernier = an.pts[an.pts.length - 1];
+      // Glissé depuis le sommet : le premier côté suit le doigt (même geste que la droite).
+      if (an.suiveur || Math.hypot(q.x - dernier.x, q.y - dernier.y) >= SEUIL_GLISSER) angleRef.current = { ...an, suiveur: aimante(q) };
+      setAngleEnCours(angleRef.current);
     } else if (traceFormeRef.current) {
       traceFormeRef.current = { ...traceFormeRef.current, fin: aimante(q) };
       setTraceForme(traceFormeRef.current);
@@ -582,9 +607,36 @@ export function PageVue(p: Props) {
       }
       // Trait le long d'un bord, ou arc de compas : suit le chemin habituel de validation d'un trait (juste dessous).
     }
+    const an = angleRef.current;
+    if (an) {
+      const sv = an.suiveur;
+      const dernier = an.pts[an.pts.length - 1];
+      // Un point trop proche du précédent (simple toucher) n'est pas posé : on attend le suivant.
+      if (sv && Math.hypot(sv.x - dernier.x, sv.y - dernier.y) >= COTE_MIN_ANGLE_MM) {
+        const pts = [...an.pts, sv];
+        if (pts.length === 3) {
+          const ang = creerAngle(pts[0], pts[1], pts[2], p.couleur, p.epaisseur);
+          if (ang) {
+            angleRef.current = null;
+            setAngleEnCours(null);
+            p.onCommit(ajouterObjet(p.doc, p.pageIndex, ang));
+            p.onSelection([ang.id]); // les trois points sont tout de suite ajustables
+            return;
+          }
+          // Côtés presque superposés : le troisième point est refusé, le deuxième reste posé.
+          angleRef.current = { pts: pts.slice(0, 2), suiveur: null };
+        } else {
+          angleRef.current = { pts, suiveur: null };
+        }
+      } else {
+        angleRef.current = { pts: an.pts, suiveur: null };
+      }
+      setAngleEnCours(angleRef.current);
+      return;
+    }
     const dr = droiteRef.current;
     if (dr) {
-      const d = dr.b ? creerDroite(dr.a, dr.b, p.couleur, p.epaisseur) : null;
+      const d = dr.b ? creerDroite(dr.a, dr.b, p.couleur, p.epaisseur, p.marqueDroite) : null;
       if (d) {
         droiteRef.current = null;
         setDroiteEnCours(null);
@@ -613,7 +665,7 @@ export function PageVue(p: Props) {
     if (saisi && !saisi.bouge) {
       if (saisi.selection && !saisi.dejaSelectionne) return; // premier toucher : choisir seulement
       if (saisi.objet.type === 'texte') ouvrirEdition({ texte: saisi.objet, nouveau: false });
-      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite') ouvrirMaths({ objet: saisi.objet, nouveau: false });
+      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle') ouvrirMaths({ objet: saisi.objet, nouveau: false });
       return;
     }
     const trait = traitRef.current;
@@ -757,11 +809,11 @@ export function PageVue(p: Props) {
   }, []);
 
   // Poignées d'une droite choisie : déplacer un des deux points (la droite suit pendant le glissé).
-  const majPoignee = (cle: 'a' | 'b', node: Konva.Node, id: string) => {
+  const majPoignee = (cle: 'a' | 'b' | 's', node: Konva.Node, id: string) => {
     brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, { [cle]: { x: node.x(), y: node.y() } } as Partial<Droite>);
     setBrouillon(brouillonRef.current);
   };
-  const finPoignee = (cle: 'a' | 'b', node: Konva.Node, id: string) => {
+  const finPoignee = (cle: 'a' | 'b' | 's', node: Konva.Node, id: string) => {
     majPoignee(cle, node, id);
     const final = brouillonRef.current;
     brouillonRef.current = null;
@@ -796,21 +848,23 @@ export function PageVue(p: Props) {
     }
   }, [visible, ratio]);
 
-  // Un changement d'outil abandonne la droite commencée.
+  // Un changement d'outil abandonne la droite ou l'angle commencé.
   useEffect(() => {
     if (p.outil !== 'droite') { droiteRef.current = null; setDroiteEnCours(null); }
+    if (p.outil !== 'angle') { angleRef.current = null; setAngleEnCours(null); }
   }, [p.outil]);
 
   // Poignées sur la forme sélectionnée (retrouvée par son id dans la scène).
   const surFormes = p.outil === 'formes';
-  const surSelection = surFormes || p.outil === 'selectionner' || p.outil === 'droite';
+  const surSelection = surFormes || p.outil === 'selectionner' || p.outil === 'droite' || p.outil === 'angle';
   const selectionnee = surSelection && p.selectionId ? objetsAffiches.find(o => o.id === p.selectionId) : undefined;
   const formeSelectionnee = selectionnee?.type === 'forme' ? selectionnee : undefined;
   const droiteSelectionnee = selectionnee?.type === 'droite' ? selectionnee : undefined;
+  const angleSelectionne = selectionnee?.type === 'angle' ? selectionnee : undefined;
   // Cadres pointillés : un par objet choisi ; une forme ou une droite seule a ses poignées à la place.
   const objetsChoisis = surSelection ? objetsAffiches.filter(o => p.selectionIds.includes(o.id)) : [];
   const boitesSelection = objetsChoisis
-    .filter(o => objetsChoisis.length > 1 || (o.type !== 'forme' && o.type !== 'droite'))
+    .filter(o => objetsChoisis.length > 1 || (o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle'))
     .map(o => ({ id: o.id, ...boiteDe(o) }));
   useEffect(() => {
     const tr = transformeur.current;
@@ -828,7 +882,7 @@ export function PageVue(p: Props) {
     const o = selectionnee;
     if (!o) return;
     if (o.type === 'texte') ouvrirEdition({ texte: o, nouveau: false });
-    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite') ouvrirMaths({ objet: o, nouveau: false });
+    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle') ouvrirMaths({ objet: o, nouveau: false });
   }, [p.ordreModifier]);
 
   return (
@@ -873,8 +927,15 @@ export function PageVue(p: Props) {
                 lineCap={p.outil === 'surligneur' ? 'butt' : 'round'} lineJoin="round" opacity={p.outil === 'surligneur' ? SURLIGNEUR_OPACITE : 1} />
             )}
             {apercuForme && <FormeVue o={apercuForme} draggable={false} listening={false} />}
+            {angleEnCours && angleEnCours.pts.length + (angleEnCours.suiveur ? 1 : 0) >= 2 && (() => {
+              const [s, a, b] = [...angleEnCours.pts, ...(angleEnCours.suiveur ? [angleEnCours.suiveur] : [])];
+              // Un seul côté posé : on montre ce côté ; avec le second, l'angle complet et son arc.
+              return b
+                ? <Group listening={false}><AngleVue o={{ s, a, b, couleur: p.couleur, epaisseur: p.epaisseur }} /></Group>
+                : <Line points={[s.x, s.y, a.x, a.y]} stroke={p.couleur} strokeWidth={p.epaisseur} lineCap="round" listening={false} />;
+            })()}
             {droiteEnCours && (
-              <DroiteVue o={{ id: 'apercu', type: 'droite', a: droiteEnCours.a, b: droiteEnCours.b ?? droiteEnCours.a, couleur: p.couleur, epaisseur: p.epaisseur }}
+              <DroiteVue o={{ id: 'apercu', type: 'droite', a: droiteEnCours.a, b: droiteEnCours.b ?? droiteEnCours.a, couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }}
                 largeur={page.largeurMm} hauteur={page.hauteurMm} />
             )}
           </Layer>
@@ -884,6 +945,16 @@ export function PageVue(p: Props) {
                 stroke="#0f6e56" strokeWidth={0.6} dash={[2, 1.5]} />
             ))}
           </Layer>
+          {angleSelectionne && (
+            <Layer>
+              {(['s', 'a', 'b'] as const).map(cle => (
+                <Circle key={cle} name="poignee-droite" x={angleSelectionne[cle].x} y={angleSelectionne[cle].y} radius={3.5}
+                  fill="#ffffff" stroke="#0f6e56" strokeWidth={0.6} draggable
+                  onDragMove={e => majPoignee(cle, e.target, angleSelectionne.id)}
+                  onDragEnd={e => finPoignee(cle, e.target, angleSelectionne.id)} />
+              ))}
+            </Layer>
+          )}
           {droiteSelectionnee && (
             <Layer>
               {(['a', 'b'] as const).map(cle => (

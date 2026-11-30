@@ -2,7 +2,7 @@ import type { PDFDocument, PDFFont, PDFPage } from 'pdf-lib';
 import { rgb } from 'pdf-lib';
 import { couleurColonne, geometrieOperation, valeurCellule } from '../maths/operation';
 import { geometrieFraction } from '../maths/fraction';
-import { MARGE_MM, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../maths/repere';
+import { MARGE_MM, axesAvecFleches, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../maths/repere';
 import { hexVersRgb01 } from '../lib/couleurs';
 import type { Expression, Fraction, OperationPosee, Repere } from '../model/types';
 import { K, X, Y, couleur, encodable, type Origine } from './origine';
@@ -60,8 +60,13 @@ export function dessinerRepere(p: PDFPage, r: Origine, o: Repere, font: PDFFont)
   for (const t of g.graduationsX) ligne(p, r, t.position, haut, t.position, bas, 0.15, fin);
   for (const t of g.graduationsY) ligne(p, r, gauche, t.position, droite, t.position, 0.15, fin);
   const c = couleur(o.couleur);
-  ligne(p, r, gauche, g.origine.y, droite, g.origine.y, 0.4, c);
-  ligne(p, r, g.origine.x, haut, g.origine.x, bas, 0.4, c);
+  const ax = axesAvecFleches(o);
+  ligne(p, r, ax.axeX.x1, ax.axeX.y1, ax.axeX.x2, ax.axeX.y2, 0.4, c);
+  ligne(p, r, ax.axeY.x1, ax.axeY.y1, ax.axeY.x2, ax.axeY.y2, 0.4, c);
+  for (const t of [ax.teteX, ax.teteY]) { // chevron ouvert en bout d'axe, vers le +infini
+    ligne(p, r, t[0].x, t[0].y, t[1].x, t[1].y, 0.4, c);
+    ligne(p, r, t[1].x, t[1].y, t[2].x, t[2].y, 0.4, c);
+  }
   for (const t of g.graduationsX) {
     ligne(p, r, t.position, g.origine.y - 1, t.position, g.origine.y + 1, 0.3, c);
     if (t.valeur !== 0) texteCentre(p, font, formatNombre(t.valeur), X(r, t.position), Y(r, g.origine.y + 3), 8, o.couleur);

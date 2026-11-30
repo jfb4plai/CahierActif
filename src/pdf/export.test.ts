@@ -81,6 +81,21 @@ describe('exporterPdf', () => {
     expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
   });
 
+  it('droite : point plein ou croix sur les deux points, et angle avec son arc, exportés sans erreur', async () => {
+    const droite = (marque?: 'point' | 'croix') => ({ id: 'dr', type: 'droite' as const, a: { x: 40, y: 60 }, b: { x: 90, y: 100 }, couleur: '#1d4ed8', epaisseur: 0.8, ...(marque ? { marque } : {}) });
+    const tailles: number[] = [];
+    for (const m of ['point', 'croix', undefined] as const) {
+      const out = await exporterPdf(ajouterObjet(nouveauDocVierge('D', 'p3p6'), 0, droite(m)));
+      expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
+      tailles.push(out.byteLength);
+    }
+    expect(tailles[0]).not.toBe(tailles[1]); // le point et la croix ne s'écrivent pas pareil
+    expect(tailles[1]).toBe(tailles[2]); // sans choix enregistré : la croix, comme avant
+    const avecAngle = await exporterPdf(ajouterObjet(nouveauDocVierge('A', 'p3p6'), 0, { id: 'an', type: 'angle', s: { x: 60, y: 80 }, a: { x: 110, y: 80 }, b: { x: 80, y: 40 }, couleur: '#000000', epaisseur: 0.8 }));
+    const sansAngle = await exporterPdf(nouveauDocVierge('A', 'p3p6'));
+    expect(avecAngle.byteLength).toBeGreaterThan(sansAngle.byteLength);
+  });
+
   it('photos de feuilles : une page par photo, à la taille prévue, photo posée en fond, annotations par-dessus', async () => {
     const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
     const img = { mime: 'image/png' as const, data: png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer };

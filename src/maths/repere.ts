@@ -63,6 +63,35 @@ export function geometrieRepere(r: Repere): GeometrieRepere {
 
 const arrondirDemi = (v: number) => Math.round(v * 2) / 2;
 
+/** Les axes dépassent la dernière graduation de 3,5 mm (dans la marge de 6 mm) pour porter une flèche vers le +infini. */
+export const PROLONGEMENT_AXE_MM = 3.5;
+const TETE_LONGUEUR_MM = 2;
+const TETE_DEMI_LARGEUR_MM = 1;
+type Pt = { x: number; y: number };
+export type AxesAvecFleches = {
+  axeX: { x1: number; y1: number; x2: number; y2: number }; // de la gauche du quadrillage au bout de la flèche
+  axeY: { x1: number; y1: number; x2: number; y2: number }; // du bas du quadrillage au bout de la flèche
+  teteX: [Pt, Pt, Pt]; // chevron en bout d'axe X (vers la droite), coordonnées absolues en mm
+  teteY: [Pt, Pt, Pt]; // chevron en bout d'axe Y (vers le haut)
+};
+
+/** Axes du repère, prolongés d'une flèche vers les valeurs croissantes (droite pour x, haut pour y). Coordonnées absolues en mm. */
+export function axesAvecFleches(r: Repere): AxesAvecFleches {
+  const g = geometrieRepere(r);
+  const gauche = r.x + MARGE_MM;
+  const droite = r.x + g.largeur - MARGE_MM;
+  const haut = r.y + MARGE_MM;
+  const bas = r.y + g.hauteur - MARGE_MM;
+  const bx = droite + PROLONGEMENT_AXE_MM;
+  const by = haut - PROLONGEMENT_AXE_MM;
+  return {
+    axeX: { x1: gauche, y1: g.origine.y, x2: bx, y2: g.origine.y },
+    axeY: { x1: g.origine.x, y1: bas, x2: g.origine.x, y2: by },
+    teteX: [{ x: bx - TETE_LONGUEUR_MM, y: g.origine.y - TETE_DEMI_LARGEUR_MM }, { x: bx, y: g.origine.y }, { x: bx - TETE_LONGUEUR_MM, y: g.origine.y + TETE_DEMI_LARGEUR_MM }],
+    teteY: [{ x: g.origine.x - TETE_DEMI_LARGEUR_MM, y: by + TETE_LONGUEUR_MM }, { x: g.origine.x, y: by }, { x: g.origine.x + TETE_DEMI_LARGEUR_MM, y: by + TETE_LONGUEUR_MM }],
+  };
+}
+
 export function nomSuivant(points: PointRepere[]): string {
   const pris = new Set(points.map(p => p.nom));
   for (let tour = 0; ; tour++) {

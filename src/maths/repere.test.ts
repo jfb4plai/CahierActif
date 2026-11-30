@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MARGE_MM, creerRepere, parametresValides, geometrieRepere, versMm, versUnites, ajouterPoint,
   supprimerPoint, nomSuivant, etiquettePoint, formatNombre, lireBorne,
-  ajouterDroite, supprimerDroite, extremitesDroite, nomDroite,
+  ajouterDroite, supprimerDroite, extremitesDroite, nomDroite, axesAvecFleches,
 } from './repere';
 
 const r0 = () => creerRepere(20, 30, { xmin: -2, xmax: 4, ymin: -1, ymax: 3, uniteMm: 10 }, '#000000');
@@ -128,5 +128,30 @@ describe('droites par deux points', () => {
   it('point manquant ou points confondus : null', () => {
     expect(extremitesDroite(avec([0, 1]), 'A', 'B')).toBeNull();
     expect(extremitesDroite(avec([0, 1], [0, 1]), 'A', 'B')).toBeNull();
+  });
+});
+
+describe('axesAvecFleches', () => {
+  const r = creerRepere(20, 30, { xmin: -3, xmax: 4, ymin: -2, ymax: 5, uniteMm: 10 }, '#000000');
+  it('les axes dépassent la dernière graduation, dans la marge du repère', () => {
+    const g = geometrieRepere(r);
+    const a = axesAvecFleches(r);
+    const dernierX = versMm(r, r.xmax, 0).x;
+    const dernierY = versMm(r, 0, r.ymax).y;
+    expect(a.axeX.x2).toBeGreaterThan(dernierX);
+    expect(a.axeY.y2).toBeLessThan(dernierY); // y vers le bas : « plus haut » = plus petit
+    expect(a.axeX.x2).toBeLessThanOrEqual(r.x + g.largeur); // reste dans la boîte du repère
+    expect(a.axeY.y2).toBeGreaterThanOrEqual(r.y);
+  });
+  it('flèche vers le +infini : pointe au bout de l’axe x (droite) et de l’axe y (haut), pas à l’autre bout', () => {
+    const a = axesAvecFleches(r);
+    expect(a.teteX[1]).toEqual({ x: a.axeX.x2, y: a.axeX.y2 });
+    expect(a.teteX[0].x).toBeLessThan(a.teteX[1].x); // les ailes reviennent vers la gauche
+    expect(a.teteX[2].x).toBeLessThan(a.teteX[1].x);
+    expect(a.teteX[0].y).toBeLessThan(a.teteX[2].y);
+    expect(a.teteY[1]).toEqual({ x: a.axeY.x2, y: a.axeY.y2 });
+    expect(a.teteY[0].y).toBeGreaterThan(a.teteY[1].y); // les ailes redescendent
+    expect(a.teteY[2].y).toBeGreaterThan(a.teteY[1].y);
+    expect(a.axeX.x1).toBeLessThan(a.axeX.x2); // l’axe part du côté négatif : pas de flèche de ce côté
   });
 });

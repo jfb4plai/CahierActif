@@ -1,5 +1,5 @@
 import { A4, nouvelId } from './types';
-import type { CahierDoc, Fond, ImageSource, Niveau, Objet, Page, TaillePage } from './types';
+import type { CahierDoc, Fond, ImageSource, MarqueDroite, Niveau, Objet, Page, TaillePage } from './types';
 
 function pageVide(t: TaillePage): Page {
   return { largeurMm: t.largeurMm, hauteurMm: t.hauteurMm, fond: 'aucun', objets: [] };
@@ -93,6 +93,7 @@ export function deplacerObjet(doc: CahierDoc, i: number, id: string, dx: number,
       if (o.id !== id) return o;
       if (o.type === 'trait') return { ...o, points: o.points.map(q => ({ ...q, x: q.x + dx, y: q.y + dy })) };
       if (o.type === 'droite') return { ...o, a: { x: o.a.x + dx, y: o.a.y + dy }, b: { x: o.b.x + dx, y: o.b.y + dy } };
+      if (o.type === 'angle') return { ...o, s: { x: o.s.x + dx, y: o.s.y + dy }, a: { x: o.a.x + dx, y: o.a.y + dy }, b: { x: o.b.x + dx, y: o.b.y + dy } };
       return { ...o, x: o.x + dx, y: o.y + dy };
     }),
   }));
@@ -155,10 +156,16 @@ export function epaissirObjets(doc: CahierDoc, i: number, ids: string[], epaisse
     objets: p.objets.map(o => {
       if (!s.has(o.id)) return o;
       if (surligneur) return o.type === 'trait' && o.surligneur ? { ...o, epaisseur } : o;
-      if (o.type === 'forme' || o.type === 'droite' || (o.type === 'trait' && !o.surligneur)) return { ...o, epaisseur };
+      if (o.type === 'forme' || o.type === 'droite' || o.type === 'angle' || (o.type === 'trait' && !o.surligneur)) return { ...o, epaisseur };
       return o;
     }),
   }));
+}
+
+/** Marque (point ou croix) appliquée aux droites choisies ; les autres objets sont ignorés. */
+export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque: MarqueDroite): CahierDoc {
+  const s = new Set(ids);
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'droite' ? { ...o, marque } : o)) }));
 }
 
 /** Taille (points) appliquée aux textes choisis ; les autres objets sont ignorés. */

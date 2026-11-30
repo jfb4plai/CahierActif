@@ -112,7 +112,13 @@ export type Forme = {
   epaisseur: number; // mm
 };
 
-/** Droite par deux points posés sur la feuille ; prolongée jusqu'aux bords de la page. Les deux points sont modifiables. */
+/** Marque posée sur les deux points d'une droite : un point plein (diamètre = 2 × l'épaisseur du trait) ou une croix. */
+export type MarqueDroite = 'point' | 'croix';
+
+/**
+ * Droite par deux points posés sur la feuille ; prolongée jusqu'aux bords de la page. Les deux points sont modifiables.
+ * `marque` absent = croix (documents créés avant le choix du point).
+ */
 export type Droite = {
   id: string;
   type: 'droite';
@@ -120,10 +126,25 @@ export type Droite = {
   b: Point;
   couleur: string;
   epaisseur: number; // mm
+  marque?: MarqueDroite;
+};
+
+/**
+ * Angle : sommet `s` et deux points `a` et `b` (un sur chaque côté), avec un petit arc de cercle à l'intérieur de l'angle
+ * (la marque d'un angle en géométrie). Les trois points sont modifiables.
+ */
+export type Angle = {
+  id: string;
+  type: 'angle';
+  s: Point;
+  a: Point;
+  b: Point;
+  couleur: string;
+  epaisseur: number; // mm
 };
 
 /** Étendu par le plan 2 (géométrie). */
-export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite) & AvecGroupe;
+export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite | Angle) & AvecGroupe;
 
 /** Objets qui portent le même identifiant de groupe : choisis, déplacés, recolorés et supprimés ensemble. */
 export type AvecGroupe = { groupe?: string };

@@ -10,9 +10,10 @@ import { TAILLE_TEXTE_DEFAUT_PT } from '../model/texte';
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, grouperObjets, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, grouperObjets, marquerDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
-import type { CahierDoc, Fond, TypeForme } from '../model/types';
+import { marqueDe } from '../model/droites';
+import type { CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
 import { ouvrirPdf, type PDFDocumentProxy } from '../pdf/pdfjs';
@@ -61,11 +62,14 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [pagesOuvert, setPagesOuvert] = useState(false);
   const photosInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const [outil, setOutil] = useState<OutilId>('stylo');
+  // À l'ouverture d'un document : la main (faire défiler, rien n'est écrit par erreur). Le stylo se choisit ensuite.
+  const [outil, setOutil] = useState<OutilId>('main');
   const [couleurEncre, setCouleurEncre] = useState(COULEURS[0].hex);
   const [couleurSurligneur, setCouleurSurligneur] = useState(COULEURS_SURLIGNEUR[0].hex);
   const [epaisseurEncre, setEpaisseurEncre] = useState(EPAISSEURS[1].mm);
   const [formeChoisie, setFormeChoisie] = useState<TypeForme>('rectangle');
+  // Marque des points des nouvelles droites : le point par défaut, la croix au choix.
+  const [marqueDroite, setMarqueDroite] = useState<MarqueDroite>('point');
   const [selection, setSelection] = useState<{ page: number; ids: string[] } | null>(null);
   const [choixMultiple, setChoixMultiple] = useState(false);
   const [ordreModifier, setOrdreModifier] = useState(0);
@@ -223,13 +227,13 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   };
 
   // Outils Sélectionner, Formes et Droite : les objets choisis se modifient par la barre (couleur, épaisseur, grouper, supprimer…).
-  const outilSelection = outil === 'formes' || outil === 'selectionner' || outil === 'droite';
+  const outilSelection = outil === 'formes' || outil === 'selectionner' || outil === 'droite' || outil === 'angle';
   const idsChoisis = outilSelection && selection ? selection.ids : [];
   const objetsChoisis = selection ? (doc.pages[selection.page]?.objets ?? []).filter(o => idsChoisis.includes(o.id)) : [];
   const unSeul = objetsChoisis.length === 1 ? objetsChoisis[0] : undefined;
   const estSurligneur = (o: (typeof objetsChoisis)[number]) => o.type === 'trait' && !!o.surligneur;
   const tousSurligneur = objetsChoisis.length > 0 && objetsChoisis.every(estSurligneur);
-  const aEpaisseur = objetsChoisis.some(o => o.type === 'forme' || o.type === 'droite' || (o.type === 'trait' && !o.surligneur));
+  const aEpaisseur = objetsChoisis.some(o => o.type === 'forme' || o.type === 'droite' || o.type === 'angle' || (o.type === 'trait' && !o.surligneur));
   const groupesChoisis = new Set(objetsChoisis.map(o => o.groupe));
   const dejaUnGroupe = groupesChoisis.size === 1 && !groupesChoisis.has(undefined); // la sélection est exactement un groupe
   const choisirCouleur = (c: string) => {
@@ -255,9 +259,16 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     if (outil === 'texte') { setTaillePtTexte(pt); return; }
     if (selection && textesChoisis.length > 0) commit(redimensionnerTextes(dernier.current, selection.page, idsChoisis, pt));
   };
+  // Droites choisies (outil Sélectionner ou Droite) : leur marque se change ; avec l'outil Droite, elle vaut pour les nouvelles droites.
+  const droitesChoisies = objetsChoisis.filter(o => o.type === 'droite');
+  const marquesChoisies = new Set(droitesChoisies.map(o => (o.type === 'droite' ? marqueDe(o) : 'point')));
+  const choisirMarque = (m: MarqueDroite) => {
+    setMarqueDroite(m);
+    if (selection && droitesChoisies.length > 0) commit(marquerDroites(dernier.current, selection.page, idsChoisis, m));
+  };
   const choisirOutil = (o: OutilId) => {
     setOutil(o);
-    if (o !== 'formes' && o !== 'selectionner' && o !== 'droite') setSelection(null);
+    if (o !== 'formes' && o !== 'selectionner' && o !== 'droite' && o !== 'angle') setSelection(null);
     if (o !== 'selectionner') setChoixMultiple(false);
   };
   const supprimerChoisis = () => {
@@ -386,16 +397,19 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     surligneur: surligneur || (outil === 'selectionner' && tousSurligneur)
       ? { mode: modeSurligneur, setMode: setModeSurligneur, afficherMode: surligneur, epaisseur: epaisseurSurligneurAffichee, setEpaisseur: choisirEpaisseurSurligneur, couleur: couleurSurligneur }
       : undefined,
+    marqueDroite: outil === 'droite'
+      ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
+      : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     tailleTexte: outil === 'texte'
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
     palette: outil === 'selectionner' ? (objetsChoisis.length > 0 ? (tousSurligneur ? 'surligneur' : 'encre') : null) : !dessine ? null : surligneur ? 'surligneur' : 'encre',
-    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'formes' || outil === 'droite',
+    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'formes' || outil === 'droite' || outil === 'angle',
     selection: outil === 'selectionner' ? {
       nombre: objetsChoisis.length,
       multiple: choixMultiple,
       onMultiple: () => setChoixMultiple(m => !m),
-      modifiable: !!unSeul && unSeul.type !== 'trait' && unSeul.type !== 'forme' && unSeul.type !== 'droite',
+      modifiable: !!unSeul && unSeul.type !== 'trait' && unSeul.type !== 'forme' && unSeul.type !== 'droite' && unSeul.type !== 'angle',
       peutGrouper: objetsChoisis.length >= 2 && !dejaUnGroupe,
       peutDegrouper: objetsChoisis.some(o => o.groupe !== undefined),
       onModifier: () => setOrdreModifier(n => n + 1),
@@ -435,6 +449,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             pdf={pdf}
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
+            marqueDroite={marqueDroite}
             photoUrl={photoUrls[doc.pages[i].origine ?? i]}
             modeSurligneur={modeSurligneur}
             lissage={RAYON_LISSAGE[reglages.lissage]}

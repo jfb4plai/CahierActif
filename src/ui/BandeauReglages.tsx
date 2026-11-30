@@ -76,7 +76,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'formes' || p.outil === 'droite' || !!p.selection || !!p.surligneur || !!p.tailleTexte || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.marqueDroite || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -120,6 +120,9 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
     <div className="carte-flottante pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-2 p-3 shadow-2xl ring-1 ring-[var(--border2)]" role="group" aria-label="Options de l’outil">
       {p.outil === 'droite' && (
         <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième : la droite passe par les deux. Les points se déplacent ensuite avec Sélectionner.</p>
+      )}
+      {p.outil === 'angle' && (
+        <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : l’arc de cercle est tracé dans l’angle. Les trois points se déplacent ensuite avec Sélectionner.</p>
       )}
       {p.outil === 'formes' && (
         <div role="group" aria-label="Forme à tracer" className={CONTENEUR_SEGMENTS}>
@@ -172,6 +175,17 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
             {/* Aperçu : un trait de la vraie épaisseur (1 mm ≈ 3,78 px à 100 %) */}
             <span aria-hidden className="inline-block w-14 shrink-0 rounded-sm"
               style={{ height: `${Math.max(2, p.surligneur.epaisseur * 3.78)}px`, background: p.surligneur.couleur, opacity: SURLIGNEUR_OPACITE }} />
+          </div>
+        </div>
+      )}
+      {p.marqueDroite && (
+        <div role="group" aria-label="Marque des points de la droite" className="flex flex-wrap items-center gap-2">
+          <span className="text-base">Marque des points</span>
+          <div className={CONTENEUR_SEGMENTS}>
+            <button type="button" className={p.marqueDroite.valeur === 'point' ? SEGMENT_ACTIF : SEGMENT} aria-pressed={p.marqueDroite.valeur === 'point'}
+              title="Un rond plein, deux fois plus gros que le trait" onClick={() => p.marqueDroite?.onChoisir('point')}>Point</button>
+            <button type="button" className={p.marqueDroite.valeur === 'croix' ? SEGMENT_ACTIF : SEGMENT} aria-pressed={p.marqueDroite.valeur === 'croix'}
+              title="Une petite croix" onClick={() => p.marqueDroite?.onChoisir('croix')}>Croix</button>
           </div>
         </div>
       )}

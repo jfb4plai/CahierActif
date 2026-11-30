@@ -17,6 +17,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   surligneur: <><path d="M9 14l6-6 3.5 3.5-6 6H9z" /><path d="M15.5 7.5l1.2-1.2a1.5 1.5 0 0 1 2.1 0l.9.9a1.5 1.5 0 0 1 0 2.1L18.5 10.5" /><path d="M4 21h16" /></>,
   formes: <><circle cx="8" cy="8" r="4" /><rect x="12" y="12" width="8" height="8" rx="1.5" /></>,
   droite: <><path d="M4 19L20 5" /><circle cx="7.5" cy="16" r="1.4" /><circle cx="16.5" cy="8" r="1.4" /></>,
+  angle: <><path d="M4 19h16" /><path d="M4 19L15 6" /><path d="M10 19A6 6 0 0 0 7.9 14.4" /></>,
   'gomme-objet': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h9" /></>,
   'gomme-partielle': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h2M15 20h2M19 20h1" /></>,
   texte: <><path d="M5 7V5h14v2" /><path d="M12 5v14" /><path d="M9 19h6" /></>,
