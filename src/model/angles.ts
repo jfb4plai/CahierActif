@@ -99,8 +99,28 @@ export function positionMesure(o: GeoAngle): Point {
   return { x: o.s.x + r * Math.cos(t), y: o.s.y + r * Math.sin(t) };
 }
 
-/** Distance (mm) d'un point au dessin de l'angle (deux côtés et marque) : sert à toucher, choisir et gommer. */
+/** Vrai si p est dans la part de disque (rayon `rayon` mm autour du sommet) que balaie l'angle, côté marqué compris. */
+export function dansSecteur(p: Point, o: GeoAngle, rayon: number): boolean {
+  if (Math.hypot(p.x - o.s.x, p.y - o.s.y) > rayon) return false;
+  const d = ouvertureSignee(o.s, o.a, o.b, o.rentrant);
+  const u = direction(o.s, p) - direction(o.s, o.a);
+  const w = ((((d >= 0 ? u : -u) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+  return w <= Math.abs(d);
+}
+
+/** Glisser le sommet déplace tout l'angle : les trois points suivent le sommet (les côtés gardent leur forme). */
+export function deplacerParSommet(o: Pick<Angle, 's' | 'a' | 'b'>, nouveauS: Point): Pick<Angle, 's' | 'a' | 'b'> {
+  const dx = nouveauS.x - o.s.x;
+  const dy = nouveauS.y - o.s.y;
+  return { s: { ...nouveauS }, a: { x: o.a.x + dx, y: o.a.y + dy }, b: { x: o.b.x + dx, y: o.b.y + dy } };
+}
+
+/**
+ * Distance (mm) d'un point au dessin de l'angle (deux côtés et marque) : sert à toucher, choisir et gommer.
+ * 0 à l'intérieur de la marque (le petit secteur autour du sommet) : on peut saisir l'angle sans viser un trait fin.
+ */
 export function distPointAngle(p: Point, o: GeoAngle): number {
+  if (dansSecteur(p, o, rayonArc(o) + 1)) return 0;
   const arc = pointsMarque(o);
   let d = Math.min(distPointSegmentXY(p, o.s, o.a), distPointSegmentXY(p, o.s, o.b));
   for (let i = 1; i < arc.length; i++) d = Math.min(d, distPointSegmentXY(p, arc[i - 1], arc[i]));

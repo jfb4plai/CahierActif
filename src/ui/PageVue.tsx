@@ -5,7 +5,7 @@ import { decider, type EtatStylet } from '../input/pointerPolicy';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { ptVersMm, ratioPixelsMax } from '../lib/units';
 import { motifFond, type Motif } from '../model/fonds';
-import { COTE_MIN_ANGLE_MM, creerAngle } from '../model/angles';
+import { COTE_MIN_ANGLE_MM, creerAngle, deplacerParSommet } from '../model/angles';
 import { creerDroite } from '../model/droites';
 import { formeContient, formeDepuisGlisse } from '../model/formes';
 import { aimanter, SEUIL_AIMANT_PX } from '../model/aimantation';
@@ -483,6 +483,13 @@ export function PageVue(p: Props) {
       return;
     }
     if (p.outil === 'angle') {
+      // Presser l'angle qui vient d'être tracé (choisi) le déplace : pas besoin de changer d'outil.
+      const choisi = !angleRef.current && p.selectionId ? objets.find(o => o.id === p.selectionId && o.type === 'angle') : undefined;
+      if (choisi && objetTouche(choisi, q, 2.5)) {
+        pointeurActif.current = e.evt.pointerId;
+        objetSaisiRef.current = { objet: choisi, ids: [choisi.id], depart: q, bouge: false, selection: false, dejaSelectionne: false };
+        return;
+      }
       p.onSelection([]);
       pointeurActif.current = e.evt.pointerId;
       const an = angleRef.current;
@@ -840,6 +847,13 @@ export function PageVue(p: Props) {
 
   // Poignées d'une droite choisie : déplacer un des deux points (la droite suit pendant le glissé).
   const majPoignee = (cle: 'a' | 'b' | 's', node: Konva.Node, id: string) => {
+    const orig = p.doc.pages[p.pageIndex].objets.find(o => o.id === id);
+    // Angle : glisser le sommet déplace tout l'angle ; glisser le bout d'un côté change l'ouverture.
+    if (orig?.type === 'angle' && cle === 's') {
+      brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, deplacerParSommet(orig, { x: node.x(), y: node.y() }));
+      setBrouillon(brouillonRef.current);
+      return;
+    }
     brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, { [cle]: { x: node.x(), y: node.y() } } as Partial<Droite>);
     setBrouillon(brouillonRef.current);
   };

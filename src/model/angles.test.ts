@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerAngle, distPointAngle, estDroit, ouvertureDeg, pointsArc, pointsCoinDroit, pointsMarque, positionMesure, rayonArc, texteMesure } from './angles';
+import { creerAngle, dansSecteur, deplacerParSommet, distPointAngle, estDroit, ouvertureDeg, pointsArc, pointsCoinDroit, pointsMarque, positionMesure, rayonArc, texteMesure } from './angles';
 import { boiteObjet } from './boites';
 import { objetTouche } from './gomme';
 import { ajouterObjet, deplacerObjet, mesurerAngles, modifierAngles, nouveauDocVierge } from './ops';
@@ -162,5 +162,28 @@ describe('mesure de l’angle', () => {
     expect((doc.pages[0].objets[0] as Angle).mesure).toBe(true);
     doc = mesurerAngles(doc, 0, [droit.id], false);
     expect((doc.pages[0].objets[0] as Angle).mesure).toBe(false);
+  });
+});
+
+describe('déplacer un angle', () => {
+  it('glisser le sommet déplace tout l’angle (les trois points), sans le déformer', () => {
+    const r = deplacerParSommet(droit, { x: 70, y: 30 });
+    expect(r.s).toEqual({ x: 70, y: 30 });
+    expect(r.a).toEqual({ x: 110, y: 30 });
+    expect(r.b).toEqual({ x: 70, y: -10 });
+    expect(Math.round(ouvertureDeg({ ...r }))).toBe(90);
+  });
+  it('on saisit l’angle en visant le petit secteur autour du sommet, pas seulement les traits fins', () => {
+    // à 5 mm du sommet, en plein milieu de l'angle droit (loin des deux côtés)
+    expect(dansSecteur({ x: 53, y: 47 }, droit, 9)).toBe(true);
+    expect(distPointAngle({ x: 53, y: 47 }, droit)).toBe(0);
+    // de l'autre côté du sommet (hors de l'angle) : pas saisi
+    expect(dansSecteur({ x: 46, y: 54 }, droit, 9)).toBe(false);
+    expect(distPointAngle({ x: 46, y: 54 }, droit)).toBeGreaterThan(2.5);
+  });
+  it('angle rentrant : le secteur est de l’autre côté', () => {
+    const r = creerAngle(S, { x: 90, y: 50 }, { x: 50, y: 10 }, '#000000', 0.8, false, true)!;
+    expect(dansSecteur({ x: 46, y: 54 }, r, 9)).toBe(true);
+    expect(dansSecteur({ x: 53, y: 47 }, r, 9)).toBe(false);
   });
 });

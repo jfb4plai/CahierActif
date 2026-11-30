@@ -122,7 +122,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
         <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième : la droite passe par les deux. Les points se déplacent ensuite avec Sélectionner.</p>
       )}
       {p.outil === 'angle' && (
-        <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle, un coin s’il est droit (90°). Les trois points se déplacent ensuite avec Sélectionner.</p>
+        <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle, un coin s’il est droit (90°). Pour le déplacer : le glisser par un côté ou par son sommet. Le bout d’un côté change l’ouverture.</p>
       )}
       {p.outil === 'formes' && (
         <div role="group" aria-label="Forme à tracer" className={CONTENEUR_SEGMENTS}>
