@@ -72,6 +72,7 @@
   <ul>
     <li><a href="#installation">Installer l'application</a></li>
     <li><a href="#eleve">Pour l'élève</a></li>
+    <li><a href="#dossiers">Dossiers et sous-dossiers</a></li>
     <li><a href="#enseignant">Pour l'enseignant</a></li>
     <li><a href="#limites">Ce que l'outil ne fait pas</a></li>
   </ul>
@@ -179,7 +180,7 @@
   <p>Les documents se rangent dans des <strong>cours</strong> (Français, Mathématiques, Sciences, Histoire, Géographie, Langues). Le cours <strong>Exemple</strong> contient un document déjà annoté : devant chaque annotation, une ligne bleue donne la commande utilisée. Pour le supprimer : <span class="bouton">Retour à mes documents</span>, puis <span class="bouton">Supprimer</span> sur ce document.</p>
   <p>Chaque cours a une couleur : le cartouche du cours et le bord gauche de ses documents la montrent (le cours « Exemple » est en jaune pâle). La couleur aide à reconnaître un cours ; son nom reste toujours écrit. Pour la changer : toucher le cours, puis <span class="bouton">Renommer</span>, choisir une couleur parmi douze, <span class="bouton">Enregistrer</span>. À la création d'un cours, une couleur encore libre est proposée.</p>
   <p>Pour voir les documents d'un cours : toucher son nom. Ses documents s'affichent en premier, avec un bouton <span class="bouton">Ouvrir</span> sur chacun. Toucher le titre ou la miniature ouvre aussi le document.</p>
-  <p>Pour supprimer un cours : toucher son nom, puis <span class="bouton">Supprimer ce dossier</span>. Les documents du cours ne sont pas supprimés : ils passent dans « Sans dossier ». Le cours peut aussi être renommé.</p>
+  <p>Pour supprimer un cours : toucher son nom, puis <span class="bouton">Supprimer ce dossier</span>. Les documents du cours ne sont pas supprimés : ils passent dans « Sans dossier ». Le cours peut aussi être renommé. Un cours peut contenir des sous-dossiers : voir <a href="#dossiers">Dossiers et sous-dossiers</a>.</p>
   <p>Pour envoyer tout un cours sur un autre appareil en un seul envoi : toucher le nom du cours, puis <span class="bouton">Envoyer ce cours</span>. Un seul fichier <strong>.cahiers</strong> contient tous les documents du cours, avec leurs annotations, le nom et la couleur du cours. Sur l'autre appareil : <span class="bouton">Reprendre un fichier</span>, puis choisir ce fichier. Le cours est recréé ; s'il existe déjà un cours du même nom, les documents y sont rangés. Un cours qui contient beaucoup de PDF ou de photos donne un fichier lourd.</p>
   <p>Chaque document occupe une ligne : sa miniature (après sa première ouverture), son titre, sa date, puis quatre actions.</p>
   <ul>
@@ -189,6 +190,49 @@
     <li><span class="bouton">Supprimer</span> : l'enlever de l'appareil.</li>
   </ul>
   <p>Un titre long est coupé dans la liste. Le titre entier se lit en ouvrant le document, ou en touchant <span class="bouton">Renommer</span>.</p>
+</section>
+
+<section class="carte" aria-labelledby="dossiers">
+  <h3 id="dossiers">Dossiers et sous-dossiers</h3>
+  <p>Un <strong>dossier</strong> (un cours) peut contenir des <strong>sous-dossiers</strong>. Exemple : le dossier <em>Français</em> contient <em>Grammaire</em> et <em>Orthographe</em>. Il y a deux niveaux : un sous-dossier ne contient pas d'autre dossier.</p>
+
+  <h4>Créer un sous-dossier</h4>
+  <ol>
+    <li>Toucher le nom du dossier (par exemple <span class="bouton">Français</span>).</li>
+    <li>Toucher <span class="bouton">+ Nouveau sous-dossier</span>.</li>
+    <li>Écrire le nom (par exemple Grammaire).</li>
+    <li>Toucher <span class="bouton">Créer le sous-dossier</span>.</li>
+  </ol>
+  <p>Le sous-dossier prend la couleur de son dossier. Deux sous-dossiers du même dossier ne peuvent pas avoir le même nom. Deux dossiers différents peuvent chacun avoir un sous-dossier « Grammaire ».</p>
+
+  <h4>Savoir où l'on est</h4>
+  <p>Au-dessus de la liste, une ligne montre le chemin : <span class="bouton">Tous</span> › <span class="bouton">Français</span> › <strong>Grammaire</strong>. Toucher un nom du chemin pour remonter.</p>
+  <p>Quand on ouvre un dossier, ses sous-dossiers s'affichent en boutons, avec leur nombre de documents. Le nombre à côté du dossier compte aussi les documents de ses sous-dossiers. Dans la liste du dossier, le chemin est écrit sous le titre des documents rangés dans un sous-dossier.</p>
+
+  <h4>Ranger un document</h4>
+  <ul>
+    <li>Document déjà dans la liste : choisir le dossier ou le sous-dossier dans <span class="bouton">Ranger dans</span>. Les sous-dossiers sont décalés sous leur dossier, avec un tiret.</li>
+    <li>Nouveau document créé pendant qu'un sous-dossier est ouvert : il est rangé dans ce sous-dossier.</li>
+  </ul>
+
+  <h4>Chercher</h4>
+  <p>Écrire dans le champ <span class="bouton">Chercher un document ou un dossier</span>. La recherche regarde le titre des documents et le nom des dossiers, dans tous les cours. Les accents et les majuscules ne comptent pas. Avec plusieurs mots, tous doivent se retrouver (dans le titre ou dans le nom du dossier).</p>
+  <ul>
+    <li><span class="bouton">Ouvrir</span> : ouvrir le document trouvé.</li>
+    <li><span class="bouton">Voir le dossier</span> : aller dans son dossier.</li>
+    <li>Toucher un dossier trouvé : l'ouvrir.</li>
+    <li><span class="bouton">Effacer la recherche</span> : revenir à la liste (ou touche Échap).</li>
+  </ul>
+  <p>La recherche ne lit pas le contenu des documents (le texte des PDF et les annotations).</p>
+
+  <h4>Renommer, supprimer, envoyer</h4>
+  <ul>
+    <li><span class="bouton">Renommer</span> : changer le nom du sous-dossier. La couleur se change sur le dossier.</li>
+    <li><span class="bouton">Supprimer ce sous-dossier</span> : le dossier reste. Ses documents ne sont pas supprimés : ils passent dans « Sans dossier ».</li>
+    <li><span class="bouton">Supprimer ce dossier</span> : supprime aussi tous ses sous-dossiers. Les documents ne sont jamais supprimés : ils passent dans « Sans dossier ». Un message le rappelle avant de confirmer.</li>
+    <li><span class="bouton">Envoyer ce cours</span> : le fichier .cahiers contient aussi les sous-dossiers. Sur l'autre appareil, ils sont recréés dans le dossier du même nom. Un sous-dossier déjà présent n'est pas dupliqué.</li>
+  </ul>
+  <div class="note">Un fichier .cahiers envoyé vers un appareil qui n'a pas encore la dernière mise à jour est lu sans erreur, mais tous les documents arrivent directement dans le dossier, sans sous-dossiers.</div>
 </section>
 
 <section class="carte" aria-labelledby="e2">
