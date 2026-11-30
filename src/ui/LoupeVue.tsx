@@ -23,6 +23,8 @@ type Props = {
 type Nette = { cle: string; pdf: HTMLCanvasElement | null; annotations: HTMLCanvasElement | null };
 
 const DELAI_NETTETE_MS = 120;
+/** Opacité de l'image de la loupe : assez pleine pour lire l'agrandissement, assez légère pour voir la page dessous. */
+const OPACITE_LOUPE = 0.78;
 
 /**
  * Loupe : cercle posé sur la page, qui montre en direct ce qu'il recouvre en plus grand.
@@ -140,7 +142,7 @@ export function LoupeVue({ racine, pxMm, x, y, facteur, pdf, pdfPage, contenu, o
       data-loupe
       role="img"
       aria-label={`Loupe ×${facteur}. Glisser pour la déplacer.`}
-      className="absolute select-none overflow-hidden rounded-full bg-white"
+      className="absolute select-none overflow-hidden rounded-full"
       style={{
         left: centre.x * pxMm - D / 2, top: centre.y * pxMm - D / 2, width: D, height: D,
         border: '4px solid #1d4ed8', boxShadow: '0 6px 20px rgba(0,0,0,0.35)', touchAction: 'none', cursor: 'grab', zIndex: 30,
@@ -163,7 +165,8 @@ export function LoupeVue({ racine, pxMm, x, y, facteur, pdf, pdfPage, contenu, o
       }}
       onPointerCancel={() => { prise.current = null; onFin(centreRef.current); }}
     >
-      <canvas ref={canvas} style={{ width: D, height: D, display: 'block', pointerEvents: 'none' }} />
+      {/* Translucide : l'image agrandie laisse deviner la page dessous (le cadre bleu et le ×N restent pleins). */}
+      <canvas ref={canvas} style={{ width: D, height: D, display: 'block', pointerEvents: 'none', opacity: OPACITE_LOUPE }} />
       <span aria-hidden className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#1d4ed8] px-2 text-sm font-bold text-white">×{facteur}</span>
     </div>
   );
