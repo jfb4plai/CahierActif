@@ -179,7 +179,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
         </div>
       )}
       {p.miseEnForme && (
-        <div role="group" aria-label="Mise en forme du texte" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="group" aria-label="Mise en forme du texte" onMouseDown={e => { if (p.gardeSaisie) e.preventDefault(); }} className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div role="group" aria-label="Alignement" className="flex flex-wrap items-center gap-2">
             <span className="text-base">Alignement</span>
             <div className={CONTENEUR_SEGMENTS}>
@@ -248,7 +248,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
         </div>
       )}
       {p.tailleTexte && (
-        <div role="group" aria-label="Taille du texte" className="flex items-center gap-2">
+        <div role="group" aria-label="Taille du texte" onMouseDown={e => { if (p.gardeSaisie) e.preventDefault(); }} className="flex items-center gap-2">
           <span className="text-base font-medium">Taille</span>
           <div className={CONTENEUR_SEGMENTS}>
             {TAILLES_TEXTE_PT.map(t => (

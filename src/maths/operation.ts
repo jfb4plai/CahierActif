@@ -232,3 +232,16 @@ export function ligneSuivante(o: OperationPosee, k: string): string | null {
   if (zone === 'diviseur') return o.quotient.length ? cle('quotient', 0) : null;
   return null;
 }
+
+/** Texte de la bulle : dans quel ordre les chiffres se posent à l'endroit où se trouve le curseur. */
+export function aideSaisie(o: OperationPosee, k: string): string {
+  const { zone, index } = lireCle(k);
+  if (zone === 'retenue') return 'Retenue : un seul chiffre. Le curseur reste dans la case.';
+  if (zone === 'diviseur') return 'Diviseur : tape les chiffres de gauche à droite, comme tu lis le nombre.';
+  if (zone === 'quotient') return 'Quotient : les chiffres se posent de gauche à droite.';
+  if (o.operateur === '÷') return 'Division : les chiffres se posent de gauche à droite.';
+  if (estLigneARecopier(o, Math.floor(index / o.colonnes))) {
+    return 'Nombre à recopier : tape-le comme tu le lis, en commençant par la gauche. Les chiffres glissent pour finir dans la colonne des unités.';
+  }
+  return 'Calcul : commence par les unités, à droite. Après chaque chiffre, le curseur avance vers la gauche. Pour écrire ailleurs, touche la case.';
+}

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  CASE_MM, RETENUE_MM, creerOperation, geometrieOperation, couleurColonne, operateursPour,
-  decimalesPermises, chiffresDiviseurMax, voisin, ecrireCellule, valeurCellule, saisieValide,
-  cleDepart, directionSaisie, caractereSaisi, estLigneARecopier, taperCalculatrice, effacerCalculatrice,
-  ligneSuivante, type ParamsOperation,
-} from './operation';
+import { CASE_MM, RETENUE_MM, creerOperation, geometrieOperation, couleurColonne, operateursPour, decimalesPermises, chiffresDiviseurMax, voisin, ecrireCellule, valeurCellule, saisieValide, cleDepart, directionSaisie, caractereSaisi, estLigneARecopier, taperCalculatrice, effacerCalculatrice, ligneSuivante, type ParamsOperation, aideSaisie, cle } from './operation';
 
 const params = (p: Partial<ParamsOperation> = {}): ParamsOperation => ({
   operateur: '+', colonnes: 3, lignes: 3, virgule: null, chiffresDiviseur: 1, couleurs: true, ...p,
@@ -177,5 +172,20 @@ describe('saisie calculatrice des nombres à recopier', () => {
     const d = creerOperation(0, 0, params({ operateur: '÷' }), '#000000');
     expect(ligneSuivante(d, 'case:1')).toBe('case:3');
     expect(ligneSuivante(d, 'diviseur:0')).toBe('quotient:0');
+  });
+});
+
+describe('aideSaisie', () => {
+  const o = creerOperation(0, 0, { operateur: '+', colonnes: 3, lignes: 3, virgule: null, chiffresDiviseur: 1, couleurs: true }, '#000000');
+
+  it('distingue le nombre à recopier, le résultat et la retenue', () => {
+    expect(aideSaisie(o, cle('case', 2))).toContain('Nombre à recopier');
+    expect(aideSaisie(o, cle('case', 8))).toContain('commence par les unités');
+    expect(aideSaisie(o, cle('retenue', 0))).toContain('Retenue');
+  });
+
+  it('division : de gauche à droite', () => {
+    const d = creerOperation(0, 0, { operateur: '÷', colonnes: 3, lignes: 4, virgule: null, chiffresDiviseur: 1, couleurs: true }, '#000000');
+    expect(aideSaisie(d, cle('case', 0))).toContain('de gauche à droite');
   });
 });

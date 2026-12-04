@@ -15,7 +15,7 @@ import { effacerPartiel, objetTouche } from '../model/gomme';
 import { ajouterObjet, deplacerObjets, membresDuGroupe, modifierObjet, remplacerObjet, supprimerObjet } from '../model/ops';
 import { boiteDe, objetSous } from '../model/selection';
 import { hauteurTexte, type ObjetBoite } from '../model/boites';
-import { bordGaucheTexte, largeurTexteBornee } from '../model/texte';
+import { bordGaucheTexte, interligneDe, largeurTexteBornee } from '../model/texte';
 import { OUTIL_TYPE, type OutilId } from '../model/outils';
 import { nouvelId } from '../model/types';
 import type { AlignementTexte, CahierDoc, Droite, MarqueDroite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
@@ -80,6 +80,8 @@ type Props = {
   lissage: number;
   /** Taille (points) des nouveaux textes. */
   taillePtTexte: number;
+  /** Un bloc existant s'ouvre : le panneau reprend ses réglages. */
+  onTexteOuvert: (t: Texte) => void;
   /** Objet sélectionné sur cette page (outils Sélectionner et Formes) : cadre, ou poignées pour une forme. */
   selectionId: string | null;
   /** Change à chaque clic sur « Modifier » : ouvre l'édition de l'objet sélectionné (texte, maths). */
@@ -704,6 +706,7 @@ export function PageVue(p: Props) {
     editionRef.current = e;
     valeurTexte.current = e.texte.texte;
     setEdition(e);
+    if (!e.nouveau) derniersProps.current.onTexteOuvert(e.texte);
   };
 
   // Peut être appelée après le démontage de la zone : lit les derniers props.
@@ -804,6 +807,17 @@ export function PageVue(p: Props) {
     editionRef.current = suivant;
     setEdition(suivant);
   }, [alignChoisi, interChoisi, retraitChoisi, grasChoisi, soulignChoisi]);
+
+  // Idem pour la taille, pour ce bloc seulement ; le bas de la première ligne reste sur les pointillés.
+  useEffect(() => {
+    const ed = editionRef.current;
+    if (!ed || ed.texte.taillePt === p.taillePtTexte) return;
+    const t = ed.texte;
+    const y = Math.max(0, t.y + ptVersMm(t.taillePt - p.taillePtTexte) * interligneDe(t));
+    const suivant = { ...ed, texte: { ...t, taillePt: p.taillePtTexte, y } };
+    editionRef.current = suivant;
+    setEdition(suivant);
+  }, [p.taillePtTexte]);
 
   const deplacerEdition = (dx: number, dy: number) => {
     const ed = editionRef.current;

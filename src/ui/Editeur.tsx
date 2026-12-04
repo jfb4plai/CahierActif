@@ -456,6 +456,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
           onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait, onGras: choisirGras, onSouligne: choisirSouligne,
         }
         : undefined,
+    gardeSaisie: outil === 'texte',
     tailleTexte: outil === 'texte'
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
@@ -521,6 +522,15 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             onInstrument={majInstrument}
             aimantation={reglages.aimantation}
             taillePtTexte={taillePtTexte}
+            onTexteOuvert={t => {
+              if (outil !== 'texte') return;
+              setTaillePtTexte(t.taillePt);
+              setAlignementTexte(alignementDe(t));
+              setInterligneTexte(interligneDe(t));
+              setRetraitTexte(!!t.retrait);
+              setGrasTexte(!!t.gras);
+              setSoulignTexte(!!t.souligne);
+            }}
             selectionId={outilSelection && selection?.page === i && selection.ids.length === 1 ? selection.ids[0] : null}
             selectionIds={outilSelection && selection?.page === i ? selection.ids : []}
             choixMultiple={choixMultiple}

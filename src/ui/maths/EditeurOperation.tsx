@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  caractereSaisi, cle, cleDepart, directionSaisie, ecrireCellule, effacerCalculatrice, estLigneARecopier, geometrieOperation,
+  aideSaisie, caractereSaisi, cle, cleDepart, directionSaisie, ecrireCellule, effacerCalculatrice, estLigneARecopier, geometrieOperation,
   libelleCellule, ligneSuivante, lireCle, saisieValide, taperCalculatrice, valeurCellule, voisin, type Direction,
 } from '../../maths/operation';
 import type { OperationPosee } from '../../model/types';
+import { BulleOperation } from './BulleOperation';
 import { PaveNumerique } from './PaveNumerique';
 
 type Props = { o: OperationPosee; pxMm: number; onChange: (o: OperationPosee) => void; onFin: (o: OperationPosee) => void };
@@ -94,6 +95,7 @@ export function EditeurOperation({ o, pxMm, onChange, onFin }: Props) {
           );
         })}
       </div>
+      <BulleOperation texte={aideSaisie(o, focus)} gauche={o.x * pxMm} haut={(o.y + g.hauteur) * pxMm} />
       <PaveNumerique
         cote={cote}
         onChiffre={ch => ecrire(focusRef.current, ch)}

@@ -53,6 +53,8 @@ export type PropsOutils = {
     onRentrant: (r: boolean) => void;
   };
   /** Mise en forme du texte (alignement, interligne, retrait) : une valeur null = valeurs différentes parmi les textes choisis. */
+  /** Outil Texte : toucher une option garde le bloc en cours ouvert. */
+  gardeSaisie?: boolean;
   miseEnForme?: {
     alignement: AlignementTexte | null;
     interligne: number | null;
@@ -159,7 +161,7 @@ export function BarreOutils(p: PropsOutils) {
       {p.tailleTexte && (
         <>
           <span className="mx-2 h-8 w-px bg-[var(--border)]" aria-hidden />
-          <div role="group" aria-label="Taille du texte" className="flex items-center gap-2">
+          <div role="group" aria-label="Taille du texte" onMouseDown={e => { if (p.gardeSaisie) e.preventDefault(); }} className="flex items-center gap-2">
             <span>Taille</span>
             {TAILLES_TEXTE_PT.map(t => (
               <button key={t} type="button" className={bouton(p.tailleTexte?.valeur === t)} aria-pressed={p.tailleTexte?.valeur === t} onClick={() => p.tailleTexte?.onChoisir(t)}>
