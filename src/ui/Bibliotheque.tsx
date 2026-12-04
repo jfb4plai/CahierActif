@@ -4,6 +4,7 @@ import { EXTENSION_COURS, typeDeFichier } from '../fichier/cours';
 import { importerCours, preparerEnvoi } from '../lib/coursEnvoi';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import { amorcerDossiers, cheminDossier, dossierPourCouleur, idsAvecSousDossiers, listeAplatie, NOM_MAX, nomChemin, racines, rechercher, sousDossiersDe, verifierNomDossier } from '../lib/dossiers';
+import { DossierCours } from './DossierCours';
 import { couleurCours, PALETTE_COURS, premiereCouleurLibre, SANS_COULEUR } from '../lib/couleursCours';
 import { amorcerExemple } from '../lib/exemple';
 import type { Reglages } from '../lib/reglages';
@@ -438,23 +439,12 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
       <nav className="px-4 pb-1 pt-2" aria-label="Mes dossiers (cours)">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
           <span className="mr-1 text-lg font-bold">Mes cours</span>
-          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'tous' && !enRecherche} onClick={() => aller({ type: 'tous' })}>
-            Tous ({docs.length})
-          </button>
-          {racines(dossiers).map(d => {
-            const actif = coursOuvert?.id === d.id && !enRecherche;
-            const c = couleurCours(d);
-            const style = c ? ({ '--cours-fond': c.fond, '--cours-bord': c.bord } as CSSProperties) : undefined;
-            return (
-              <button key={d.id} type="button" className="puce-cours" style={style} aria-pressed={actif} onClick={() => aller({ type: 'dossier', id: d.id })}>
-                {actif && c && <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ background: c.fond, border: `2px solid ${c.bord}` }} />}
-                {d.nom} ({nbDans(d.id)})
-              </button>
-            );
-          })}
-          <button type="button" className="puce-cours" aria-pressed={filtre.type === 'aucun' && !enRecherche} onClick={() => aller({ type: 'aucun' })}>
-            Sans dossier ({nbSans})
-          </button>
+          <DossierCours nom="Tous" nombre={docs.length} actif={filtre.type === 'tous' && !enRecherche} onClick={() => aller({ type: 'tous' })} />
+          {racines(dossiers).map(d => (
+            <DossierCours key={d.id} nom={d.nom} nombre={nbDans(d.id)} couleur={couleurCours(d)} actif={coursOuvert?.id === d.id && !enRecherche}
+              onClick={() => aller({ type: 'dossier', id: d.id })} />
+          ))}
+          <DossierCours nom="Sans dossier" nombre={nbSans} actif={filtre.type === 'aucun' && !enRecherche} onClick={() => aller({ type: 'aucun' })} />
           <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => ouvrirFormulaire({ mode: 'creer' })}>+ Nouveau dossier</button>
         </div>
 
@@ -492,9 +482,8 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
                 <span className="text-base font-semibold">Sous-dossiers :</span>
                 {sousOuverts.length === 0 && <span className="text-base text-[var(--text2)]">aucun pour l’instant</span>}
                 {sousOuverts.map(s => (
-                  <button key={s.id} type="button" className="puce-cours" aria-pressed={false} onClick={() => aller({ type: 'dossier', id: s.id })}>
-                    {s.nom} ({docs.filter(m => m.dossierId === s.id).length})
-                  </button>
+                  <DossierCours key={s.id} nom={s.nom} nombre={docs.filter(m => m.dossierId === s.id).length} couleur={couleurCours(coursOuvert)} actif={false}
+                    onClick={() => aller({ type: 'dossier', id: s.id })} />
                 ))}
                 <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => ouvrirFormulaire({ mode: 'creer', parentId: coursOuvert.id })}>+ Nouveau sous-dossier</button>
               </div>

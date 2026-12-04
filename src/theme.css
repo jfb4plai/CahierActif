@@ -138,6 +138,14 @@ body { font-size: 16px; line-height: 1.55; }
 /* Cours choisi : plein vert, comme avant ; une pastille de sa couleur reste visible dans le cartouche (voir Bibliotheque). */
 .puce-cours[aria-pressed='true'] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
 
+/* Cours dessinés comme des dossiers : le nom est écrit sur le rabat. */
+.dossier-cours { position: relative; width: 138px; height: 100px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--text); transition: transform 0.1s; }
+.dossier-cours:hover { transform: translateY(-3px); }
+.dossier-cours svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dossier-cours .texte { position: absolute; left: 5px; right: 5px; top: 34px; bottom: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; line-height: 1.15; font-weight: 500; }
+.dossier-cours .nom { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.dossier-cours[aria-pressed='true'] .texte { font-weight: 700; top: 40px; }
+
 /* Éditeur : en-tête, colonne et bandeau en cartes blanches */
 .carte-flottante {
   background: #fff;
