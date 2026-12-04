@@ -1,3 +1,4 @@
+import type { ReglageTrigo } from './OptionsTrigo';
 import type { ReglageAngles } from './OptionsAngles';
 import type { ReglageTransformer } from './OptionsTransformer';
 import type { ReglageConstruire } from './OptionsConstruire';
@@ -59,6 +60,8 @@ export type PropsOutils = {
   };
   /** Outils d'un bloc non coché dans Réglages. */
   masques?: OutilId[];
+  /** Outil Cercle trigo. */
+  trigo?: ReglageTrigo & { onChoisir: (r: Partial<ReglageTrigo>) => void };
   /** Outil Les angles. */
   figuresAngles?: ReglageAngles & { onChoisir: (r: Partial<ReglageAngles>) => void };
   /** Outil Transformer. */

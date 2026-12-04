@@ -1,3 +1,4 @@
+import type { ReglageTrigo } from './OptionsTrigo';
 import type { ReglageAngles } from './OptionsAngles';
 import type { ReglageTransformer } from './OptionsTransformer';
 import type { ReglageConstruire } from './OptionsConstruire';
@@ -78,6 +79,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [reglageConstruire, setReglageConstruire] = useState<ReglageConstruire>({ choix: 'milieu', marques: 1 });
   const [reglageTransformer, setReglageTransformer] = useState<ReglageTransformer>({ genre: 'axiale', angle: 90, rapport: 2 });
   const [reglageAngles, setReglageAngles] = useState<ReglageAngles>({ notion: 'adjacents', amplitude: 45, mesures: false, paralleles: true });
+  const [reglageTrigo, setReglageTrigo] = useState<ReglageTrigo>({ angle: 30, valeurs: false, radians: false });
   const [selection, setSelection] = useState<{ page: number; ids: string[] } | null>(null);
   const [choixMultiple, setChoixMultiple] = useState(false);
   const [ordreModifier, setOrdreModifier] = useState(0);
@@ -473,7 +475,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
-    masques: [...(reglages.transformations ? [] : ['transformer' as const]), ...(reglages.blocAngles ? [] : ['figures-angles' as const])],
+    masques: [...(reglages.transformations ? [] : ['transformer' as const]), ...(reglages.blocAngles ? [] : ['figures-angles' as const]), ...(reglages.blocTrigo ? [] : ['trigo' as const])],
+    trigo: outil === 'trigo' ? { ...reglageTrigo, onChoisir: r => setReglageTrigo(v => ({ ...v, ...r })) } : undefined,
     figuresAngles: outil === 'figures-angles' ? { ...reglageAngles, onChoisir: r => setReglageAngles(v => ({ ...v, ...r })) } : undefined,
     transformer: outil === 'transformer' ? { ...reglageTransformer, onChoisir: r => setReglageTransformer(v => ({ ...v, ...r })) } : undefined,
     construire: outil === 'construire' ? { ...reglageConstruire, onChoisir: r => setReglageConstruire(v => ({ ...v, ...r })) } : undefined,
@@ -497,7 +500,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
     palette: outil === 'selectionner' ? (objetsChoisis.length > 0 ? (tousSurligneur ? 'surligneur' : 'encre') : null) : !dessine ? null : surligneur ? 'surligneur' : 'encre',
-    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'figure' || outil === 'construire' || outil === 'transformer' || outil === 'figures-angles' || outil === 'formes' || outil === 'droite' || outil === 'angle',
+    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'figure' || outil === 'construire' || outil === 'transformer' || outil === 'figures-angles' || outil === 'trigo' || outil === 'formes' || outil === 'droite' || outil === 'angle',
     selection: outil === 'selectionner' ? {
       nombre: objetsChoisis.length,
       multiple: choixMultiple,
@@ -546,6 +549,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             construire={reglageConstruire}
             transformer={reglageTransformer}
             figuresAngles={reglageAngles}
+            trigo={reglageTrigo}
+            onAngleTrigo={angle => setReglageTrigo(v => ({ ...v, angle }))}
             suggestions={reglages.suggestions !== false}
             reglageDroite={reglageDroite}
             mesureAngle={mesureAngle}

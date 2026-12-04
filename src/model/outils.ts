@@ -1,7 +1,7 @@
 import type { Niveau, Objet } from './types';
 
 export type OutilId =
-  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'construire' | 'transformer' | 'figures-angles' | 'gomme-objet' | 'gomme-partielle' | 'texte'
+  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'construire' | 'transformer' | 'figures-angles' | 'trigo' | 'gomme-objet' | 'gomme-partielle' | 'texte'
   | 'operation' | 'fraction' | 'expression' | 'repere';
 export type GroupeId = 'choisir' | 'ecrire' | 'geometrie' | 'maths' | 'corriger';
 export type Outil = { id: OutilId; libelle: string; aide: string; niveaux: Niveau[]; groupe: GroupeId };
@@ -17,7 +17,7 @@ export const GROUPES: { id: GroupeId; titre: string }[] = [
 const GROUPE_DE: Record<OutilId, GroupeId> = {
   main: 'choisir', selectionner: 'choisir',
   stylo: 'ecrire', surligneur: 'ecrire', texte: 'ecrire',
-  figure: 'geometrie', formes: 'geometrie', droite: 'geometrie', angle: 'geometrie', construire: 'geometrie', transformer: 'geometrie', 'figures-angles': 'geometrie',
+  figure: 'geometrie', formes: 'geometrie', droite: 'geometrie', angle: 'geometrie', construire: 'geometrie', transformer: 'geometrie', 'figures-angles': 'geometrie', trigo: 'geometrie',
   operation: 'maths', fraction: 'maths', expression: 'maths', repere: 'maths',
   'gomme-objet': 'corriger', 'gomme-partielle': 'corriger',
 };
@@ -36,6 +36,7 @@ export const OUTILS: Outil[] = [
   { id: 'construire', libelle: 'Construire', aide: 'Milieu, médiatrice, bissectrice, parallèle, perpendiculaire et codage des côtés égaux', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['construire'] },
   { id: 'transformer', libelle: 'Transformer', aide: 'Symétries, translation, rotation, agrandissement d’une figure', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['transformer'] },
   { id: 'figures-angles', libelle: 'Les angles', aide: 'Figures des types et des paires d’angles : toucher la page pour les poser', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['figures-angles'] },
+  { id: 'trigo', libelle: 'Cercle trigo', aide: 'Cercle trigonométrique : toucher la page pour le poser, puis le cercle pour déplacer le point', niveaux: ['secondaire'], groupe: GROUPE_DE.trigo },
   { id: 'gomme-objet', libelle: 'Gomme', aide: 'Toucher un trait ou un texte pour l’effacer en entier', niveaux: TOUS, groupe: GROUPE_DE['gomme-objet'] },
   { id: 'gomme-partielle', libelle: 'Gomme fine', aide: 'Effacer seulement une partie d’un trait', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['gomme-partielle'] },
   { id: 'texte', libelle: 'Texte', aide: 'Toucher la page pour écrire au clavier ; glisser un texte pour le déplacer', niveaux: TOUS, groupe: GROUPE_DE['texte'] },

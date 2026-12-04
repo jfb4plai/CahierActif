@@ -1,3 +1,4 @@
+import { OptionsTrigo } from './OptionsTrigo';
 import { OptionsAngles } from './OptionsAngles';
 import { OptionsTransformer } from './OptionsTransformer';
 import { OptionsConstruire } from './OptionsConstruire';
@@ -81,7 +82,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.construire || !!p.transformer || !!p.figuresAngles || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.construire || !!p.transformer || !!p.figuresAngles || !!p.trigo || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -269,6 +270,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
           )}
         </div>
       )}
+      {p.trigo && <OptionsTrigo {...p.trigo} />}
       {p.figuresAngles && <OptionsAngles {...p.figuresAngles} />}
       {p.transformer && <OptionsTransformer {...p.transformer} />}
       {p.construire && <OptionsConstruire {...p.construire} />}

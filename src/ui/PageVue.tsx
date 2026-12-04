@@ -1,3 +1,6 @@
+import { angleTouche, cercleVise, figureTrigo } from '../model/cercleTrigo';
+import type { ReglageTrigo } from './OptionsTrigo';
+import { supprimerObjets } from '../model/ops';
 import { figureAngle } from '../model/figuresAngles';
 import type { ReglageAngles } from './OptionsAngles';
 import { axiale, centrale, figureDe, homothetie, image, rotation, sortDeLaPage, translation, TRANSFORMATIONS, type Application } from '../model/transformations';
@@ -66,6 +69,9 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Outil Cercle trigo : angle et affichage ; le toucher sur un cercle posé change l'angle. */
+  trigo: ReglageTrigo;
+  onAngleTrigo: (angle: number) => void;
   /** Outil Les angles : notion à poser. */
   figuresAngles: ReglageAngles;
   /** Outil Transformer : transformation, angle et rapport. */
@@ -521,6 +527,23 @@ export function PageVue(p: Props) {
       // Premier toucher : point A. Toucher suivant : point B, qui suit le doigt jusqu'au relâchement (ajustable).
       droiteRef.current = dr?.seconde ? { ...dr, b: aimante(q) } : { a: aimante(q), b: null, seconde: false };
       setDroiteEnCours(droiteRef.current);
+      return;
+    }
+    if (p.outil === 'trigo') {
+      const vise = cercleVise(page.objets, q);
+      if (vise) {
+        // Point mobile : le même cercle est redessiné avec M dans la direction touchée.
+        const angle = angleTouche(vise.centre, q);
+        const anciens = page.objets.filter(o => o.groupe === vise.groupe);
+        const teinte = anciens.find(o => o.type === 'forme');
+        const figure = figureTrigo(vise.centre, { ...p.trigo, angle }, teinte && 'couleur' in teinte ? teinte.couleur : p.couleur, p.epaisseur, vise.groupe);
+        p.onCommit(figure.reduce((d, o) => ajouterObjet(d, p.pageIndex, o), supprimerObjets(p.doc, p.pageIndex, anciens.map(o => o.id))));
+        p.onAngleTrigo(angle);
+        return;
+      }
+      const borne = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+      const centre = aimante({ x: borne(q.x, 52, page.largeurMm - 52), y: borne(q.y, 72, page.hauteurMm - 80) });
+      p.onCommit(figureTrigo(centre, p.trigo, p.couleur, p.epaisseur).reduce((d, o) => ajouterObjet(d, p.pageIndex, o), p.doc));
       return;
     }
     if (p.outil === 'figures-angles') {
