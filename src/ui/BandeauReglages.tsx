@@ -77,7 +77,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -125,6 +125,9 @@ function Zoom({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void })
 function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
   return (
     <div className="carte-flottante pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-2 p-3 shadow-2xl ring-1 ring-[var(--border2)]" role="group" aria-label="Options de l’outil">
+      {p.outil === 'figure' && (
+        <p className="text-base text-[var(--text2)]">Tracer d’un seul geste une ligne, un cercle ou un arc : le trait est redressé. Les autres tracés restent tels quels. Annuler rend le trait d’origine.</p>
+      )}
       {p.outil === 'droite' && (
         <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième. Demi-droite : elle commence au premier. Les points se déplacent ensuite avec Sélectionner.</p>
       )}

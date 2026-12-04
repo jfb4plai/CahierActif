@@ -15,6 +15,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   selectionner: <><path d="M5 3l14 7-6 2.2L10.8 18z" /><path d="M13 12.5l5 5" /></>,
   stylo: <><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 0l0 0a2 2 0 0 1 0 3L8 19z" /><path d="M14 7l3 3" /></>,
   surligneur: <><path d="M9 14l6-6 3.5 3.5-6 6H9z" /><path d="M15.5 7.5l1.2-1.2a1.5 1.5 0 0 1 2.1 0l.9.9a1.5 1.5 0 0 1 0 2.1L18.5 10.5" /><path d="M4 21h16" /></>,
+  figure: <><path d="M3 9c3-4 6 3 9-1" /><path d="M4 18h16" /><path d="M17 5l3 3-3 3" /></>,
   formes: <><circle cx="8" cy="8" r="4" /><rect x="12" y="12" width="8" height="8" rx="1.5" /></>,
   droite: <><path d="M4 19L20 5" /><circle cx="7.5" cy="16" r="1.4" /><circle cx="16.5" cy="8" r="1.4" /></>,
   angle: <><path d="M4 19h16" /><path d="M4 19L15 6" /><path d="M10 19A6 6 0 0 0 7.9 14.4" /></>,

@@ -1,3 +1,5 @@
+import { reconnaitre, type Figure } from '../model/reconnaissance';
+import { changerFond } from '../model/ops';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
@@ -22,7 +24,7 @@ import { nouvelId } from '../model/types';
 import type { AlignementTexte, CahierDoc, Droite, MarqueDroite, Forme, ModeEntree, Niveau, Objet, ObjetMaths, Point, Texte, TypeForme } from '../model/types';
 import { creerFraction } from '../maths/fraction';
 import { creerOperation, geometrieOperation, type ParamsOperation } from '../maths/operation';
-import { ajouterPoint, creerRepere, type ParamsRepere } from '../maths/repere';
+import { ajouterPoint, caler, creerRepere, type ParamsRepere } from '../maths/repere';
 import { estVide } from '../maths/vide';
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
@@ -533,7 +535,7 @@ export function PageVue(p: Props) {
       }
       return;
     }
-    if (p.outil === 'stylo' || p.outil === 'surligneur') {
+    if (p.outil === 'stylo' || p.outil === 'surligneur' || p.outil === 'figure') {
       pointeurActif.current = e.evt.pointerId;
       traitRef.current = [q];
       setEnCours(traitRef.current);
@@ -694,7 +696,15 @@ export function PageVue(p: Props) {
     brouillonRef.current = null;
     setEnCours(null);
     setBrouillon(null);
-    if (trait && trait.length > 0) {
+    const figure = trait && p.outil === 'figure' && !traitExact ? reconnaitre(trait) : null;
+    if (trait && figure) {
+      // Deux étapes dans l'historique : le trait d'origine, puis la figure. « Annuler » rend donc le geste de l'élève.
+      const brut: Objet = { id: nouvelId(), type: 'trait', points: trait, couleur: p.couleur, epaisseur: p.epaisseur };
+      const avecBrut = ajouterObjet(p.doc, p.pageIndex, brut);
+      p.onCommit(avecBrut);
+      const net = objetDepuisFigure(figure, brut.id);
+      if (net) p.onCommit(remplacerObjet(avecBrut, p.pageIndex, brut.id, [net]));
+    } else if (trait && trait.length > 0) {
       p.onCommit(ajouterObjet(p.doc, p.pageIndex, {
         id: nouvelId(), type: 'trait', points: traitExact ? trait : lisserTrait(trait, p.lissage), couleur: p.couleur, epaisseur: p.epaisseur,
         ...(p.outil === 'surligneur' ? { surligneur: true } : {}),
@@ -703,6 +713,19 @@ export function PageVue(p: Props) {
       p.onCommit(gomme);
     }
   };
+  const objetDepuisFigure = (f: Figure, id: string): Objet | null => {
+    if (f.type === 'segment') {
+      const d = creerDroite(aimante(f.a), aimante(f.b), p.couleur, p.epaisseur, p.marqueDroite, { genre: 'segment', mesure: false, longueurMm: null });
+      return d && { ...d, id };
+    }
+    if (f.type === 'cercle') {
+      const { centre: c, rayon: r } = f;
+      const rond = formeDepuisGlisse('rond', { x: c.x - r, y: c.y - r }, { x: c.x + r, y: c.y + r }, p.couleur, p.epaisseur);
+      return rond && { ...rond, id };
+    }
+    return { id, type: 'trait', points: arc(f.centre, f.rayon, f.depart, f.balayage), couleur: p.couleur, epaisseur: p.epaisseur };
+  };
+
   const up = (e: Konva.KonvaEventObject<PointerEvent>) => terminer(e.evt.pointerId);
 
   const ouvrirEdition = (e: Edition) => {
@@ -1082,7 +1105,14 @@ export function PageVue(p: Props) {
           onAnnuler={() => setDialogue(null)}
           onValider={(params: ParamsRepere) => {
             setDialogue(null);
-            ouvrirMaths({ objet: creerRepere(dialogue.x, dialogue.y, params, p.couleur), nouveau: true });
+            // L'origine (0 ; 0) tombe sur un coin du quadrillage ; une page vierge sans fond devient quadrillée.
+            const source = p.doc.source;
+            const pagesSource = source.type === 'pdf' ? p.pdf?.numPages ?? Infinity : source.type === 'photos' ? source.images.length : 0;
+            const vierge = (page.origine ?? p.pageIndex) >= pagesSource;
+            const fondRepere = page.fond === 'aucun' && vierge ? (params.uniteMm === 5 ? 'quadrille5' : 'quadrille10') : page.fond;
+            if (fondRepere !== page.fond) p.onCommit(changerFond(p.doc, p.pageIndex, fondRepere));
+            const repere = creerRepere(dialogue.x, dialogue.y, params, p.couleur);
+            ouvrirMaths({ objet: caler(repere, fondRepere, page.largeurMm, page.hauteurMm), nouveau: true });
           }}
         />
       )}

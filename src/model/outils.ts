@@ -1,9 +1,9 @@
 import type { Niveau, Objet } from './types';
 
 export type OutilId =
-  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'formes' | 'droite' | 'angle' | 'gomme-objet' | 'gomme-partielle' | 'texte'
+  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'gomme-objet' | 'gomme-partielle' | 'texte'
   | 'operation' | 'fraction' | 'expression' | 'repere';
-export type GroupeId = 'choisir' | 'ecrire' | 'dessiner' | 'maths' | 'corriger';
+export type GroupeId = 'choisir' | 'ecrire' | 'geometrie' | 'maths' | 'corriger';
 export type Outil = { id: OutilId; libelle: string; aide: string; niveaux: Niveau[]; groupe: GroupeId };
 
 /** Groupes de la colonne d'outils (P3 et plus), du plus fréquent au moins fréquent : les derniers sont ceux qui défilent. */
@@ -11,13 +11,13 @@ export const GROUPES: { id: GroupeId; titre: string }[] = [
   { id: 'choisir', titre: 'Choisir' },
   { id: 'ecrire', titre: 'Écrire' },
   { id: 'corriger', titre: 'Corriger' },
-  { id: 'dessiner', titre: 'Dessiner' },
+  { id: 'geometrie', titre: 'Géométrie' },
   { id: 'maths', titre: 'Maths' },
 ];
 const GROUPE_DE: Record<OutilId, GroupeId> = {
   main: 'choisir', selectionner: 'choisir',
   stylo: 'ecrire', surligneur: 'ecrire', texte: 'ecrire',
-  formes: 'dessiner', droite: 'dessiner', angle: 'dessiner',
+  figure: 'geometrie', formes: 'geometrie', droite: 'geometrie', angle: 'geometrie',
   operation: 'maths', fraction: 'maths', expression: 'maths', repere: 'maths',
   'gomme-objet': 'corriger', 'gomme-partielle': 'corriger',
 };
@@ -29,6 +29,7 @@ export const OUTILS: Outil[] = [
   { id: 'selectionner', libelle: 'Sélectionner', aide: 'Toucher un objet pour le choisir, le glisser pour le déplacer, le toucher encore pour le modifier', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['selectionner'] },
   { id: 'stylo', libelle: 'Stylo', aide: 'Écrire ou dessiner à main levée', niveaux: TOUS, groupe: GROUPE_DE['stylo'] },
   { id: 'surligneur', libelle: 'Surligneur', aide: 'Surligner un mot ou une ligne, en 6 couleurs', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['surligneur'] },
+  { id: 'figure', libelle: 'Redressé', aide: 'Tracer au doigt une ligne, un cercle ou un arc : le trait est redressé', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['figure'] },
   { id: 'formes', libelle: 'Formes', aide: 'Glisser sur la page pour tracer une forme ; la toucher pour la modifier ou la déplacer', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['formes'] },
   { id: 'droite', libelle: 'Droite', aide: 'Droite, demi-droite ou segment : toucher deux points de la page', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['droite'] },
   { id: 'angle', libelle: 'Angle', aide: 'Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle (un coin pour un angle droit)', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['angle'] },

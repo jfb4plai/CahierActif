@@ -484,7 +484,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
     palette: outil === 'selectionner' ? (objetsChoisis.length > 0 ? (tousSurligneur ? 'surligneur' : 'encre') : null) : !dessine ? null : surligneur ? 'surligneur' : 'encre',
-    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'formes' || outil === 'droite' || outil === 'angle',
+    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'figure' || outil === 'formes' || outil === 'droite' || outil === 'angle',
     selection: outil === 'selectionner' ? {
       nombre: objetsChoisis.length,
       multiple: choixMultiple,

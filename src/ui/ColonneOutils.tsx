@@ -63,30 +63,28 @@ export function ColonneOutils(p: Props) {
                 </button>
               );
             })}
+            {/* Les instruments sont rangés avec les outils de géométrie. */}
+            {g.id === 'geometrie' && p.geometrie && (
+              <>
+              {([['regle', 'Règle'], ['equerre', 'Équerre'], ['rapporteur', 'Rapporteur'], ['compas', 'Compas']] as const).map(([id, libelle]) => (
+                <button key={id} type="button" className={(p.geometrie![id] ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'}
+                  aria-pressed={p.geometrie![id]} onClick={() => p.geometrie!.basculer(id)}
+                  title={AIDE_GEOMETRIE[id]}>
+                  <IconeUi nom={id} taille={22} />
+                  {libelle}
+                </button>
+              ))}
+              <button type="button" className={(p.geometrie.loupe ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'}
+                aria-pressed={p.geometrie.loupe} onClick={p.geometrie.basculerLoupe}
+                title="Poser ou retirer la loupe. Elle agrandit ce qu'elle recouvre ; la glisser pour la déplacer.">
+                <IconeUi nom="loupe" taille={22} />
+                Loupe
+              </button>
+              </>
+            )}
           </div>
         </section>
       ))}
-      {p.geometrie && (
-        <section aria-labelledby="groupe-geometrie">
-          <h2 id="groupe-geometrie" className="mb-1 text-base font-semibold text-[var(--text2)]">Géométrie</h2>
-          <div className="flex flex-col gap-1.5">
-            {([['regle', 'Règle'], ['equerre', 'Équerre'], ['rapporteur', 'Rapporteur'], ['compas', 'Compas']] as const).map(([id, libelle]) => (
-              <button key={id} type="button" className={(p.geometrie![id] ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'}
-                aria-pressed={p.geometrie![id]} onClick={() => p.geometrie!.basculer(id)}
-                title={AIDE_GEOMETRIE[id]}>
-                <IconeUi nom={id} taille={22} />
-                {libelle}
-              </button>
-            ))}
-            <button type="button" className={(p.geometrie.loupe ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'}
-              aria-pressed={p.geometrie.loupe} onClick={p.geometrie.basculerLoupe}
-              title="Poser ou retirer la loupe. Elle agrandit ce qu'elle recouvre ; la glisser pour la déplacer.">
-              <IconeUi nom="loupe" taille={22} />
-              Loupe
-            </button>
-          </div>
-        </section>
-      )}
       {p.geometrie && (
         <section aria-labelledby="groupe-lecture">
           <h2 id="groupe-lecture" className="mb-1 text-base font-semibold text-[var(--text2)]">Lecture</h2>

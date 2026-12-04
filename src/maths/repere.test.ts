@@ -1,3 +1,4 @@
+import { caler } from './repere';
 import { describe, it, expect } from 'vitest';
 import {
   MARGE_MM, creerRepere, parametresValides, geometrieRepere, versMm, versUnites, ajouterPoint,
@@ -153,5 +154,24 @@ describe('axesAvecFleches', () => {
     expect(a.teteY[0].y).toBeGreaterThan(a.teteY[1].y); // les ailes redescendent
     expect(a.teteY[2].y).toBeGreaterThan(a.teteY[1].y);
     expect(a.axeX.x1).toBeLessThan(a.axeX.x2); // l’axe part du côté négatif : pas de flèche de ce côté
+  });
+});
+
+describe('caler le repère sur le quadrillage', () => {
+  const p = { xmin: -5, xmax: 5, ymin: -3, ymax: 4, uniteMm: 10 };
+  it('origine sur un coin de carré, repère dans la page', () => {
+    for (const [x, y] of [[23.4, 41.7], [-10, -10], [190, 280]]) {
+      const r = caler(creerRepere(x, y, p, '#000000'), 'quadrille10', 210, 297);
+      const g = geometrieRepere(r);
+      expect(g.origine.x % 10).toBeCloseTo(0);
+      expect(g.origine.y % 10).toBeCloseTo(0);
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.x + g.largeur).toBeLessThanOrEqual(210);
+      expect(r.y + g.hauteur).toBeLessThanOrEqual(297);
+    }
+  });
+  it('sans fond : inchangé', () => {
+    const r = creerRepere(23, 41, p, '#000000');
+    expect(caler(r, 'aucun', 210, 297)).toBe(r);
   });
 });
