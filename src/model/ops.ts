@@ -164,6 +164,10 @@ export function epaissirObjets(doc: CahierDoc, i: number, ids: string[], epaisse
   }));
 }
 
+export function renommerPoint(doc: CahierDoc, i: number, id: string, nom: string): CahierDoc {
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (o.id === id && o.type === 'point' ? { ...o, nom } : o)) }));
+}
+
 /** Change la mesure affichée et/ou le côté (angle rentrant, plus de 180°) des angles choisis ; les autres objets sont ignorés. */
 export function modifierAngles(doc: CahierDoc, i: number, ids: string[], patch: { mesure?: boolean; rentrant?: boolean }): CahierDoc {
   const s = new Set(ids);

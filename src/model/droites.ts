@@ -86,6 +86,16 @@ export const marqueDe = (d: Pick<Droite, 'marque'>): MarqueDroite => d.marque ??
 export const DEMI_CROIX_MM = 1.2;
 export const rayonPoint = (epaisseur: number): number => epaisseur;
 
+/** Chevron du codage « parallèles », au milieu de [ab] : les trois points, toujours tourné vers la droite (ou le bas). */
+export function chevron(d: Pick<Droite, 'a' | 'b'>): [Point, Point, Point] {
+  const n = longueurDroite(d) || 1;
+  let ux = (d.b.x - d.a.x) / n, uy = (d.b.y - d.a.y) / n;
+  if (ux < -1e-6 || (Math.abs(ux) <= 1e-6 && uy < 0)) { ux = -ux; uy = -uy; }
+  const m = { x: (d.a.x + d.b.x) / 2, y: (d.a.y + d.b.y) / 2 };
+  const bras = (s: number): Point => ({ x: m.x - ux * 1.6 - uy * 1.6 * s, y: m.y - uy * 1.6 + ux * 1.6 * s });
+  return [bras(1), { x: m.x + ux * 0.8, y: m.y + uy * 0.8 }, bras(-1)];
+}
+
 export const MARGE_DROITE_MM = 30;
 
 /**

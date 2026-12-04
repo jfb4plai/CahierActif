@@ -47,7 +47,7 @@ export function outilsPour(n: Niveau): Outil[] {
 }
 
 /** Outils qui créent un objet en touchant la page, et le modifient ou le déplacent ensuite. */
-export const OUTIL_TYPE: Partial<Record<OutilId, Exclude<Objet['type'], 'trait' | 'forme' | 'droite' | 'angle'>>> = {
+export const OUTIL_TYPE: Partial<Record<OutilId, Exclude<Objet['type'], 'trait' | 'forme' | 'droite' | 'angle' | 'point'>>> = {
   texte: 'texte',
   operation: 'operation',
   fraction: 'fraction',

@@ -31,6 +31,8 @@ export function boiteObjet(o: ObjetBoite): Boite {
       const g = geometrieRepere(o);
       return { x: o.x, y: o.y, largeur: g.largeur, hauteur: g.hauteur };
     }
+    case 'point':
+      return { x: o.x - 1.5, y: o.y - 5, largeur: 6, hauteur: 6.5 };
     case 'forme':
       return boiteForme(o);
     case 'angle': {

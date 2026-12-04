@@ -82,3 +82,19 @@ export function reconnaitre(trait: Point[]): Figure | null {
   if (Math.abs(balayage) < BALAYAGE_ARC_MIN) return null;
   return { type: 'arc', ...c, depart: angle(pts[0]), balayage };
 }
+
+/**
+ * Cercle recomposé à partir de plusieurs morceaux (le doigt a décroché en cours de route) : null si les morceaux ne
+ * suivent pas un même cercle ou n'en couvrent pas au moins les cinq sixièmes.
+ */
+export function recomposerCercle(morceaux: Point[][]): { centre: Point; rayon: number } | null {
+  if (morceaux.length < 2) return null;
+  const pts = morceaux.flatMap(m => (m.length < 2 ? m : reechantillonner(m, 1)));
+  if (pts.length < 20) return null;
+  const c = cercleAjuste(pts);
+  if (!c || c.rayon < 5 || c.rayon > RAYON_MAX_MM) return null;
+  const ecarts = pts.map(p => Math.abs(dist(p, c.centre) - c.rayon) / c.rayon);
+  if (Math.max(...ecarts) > 0.15 || Math.sqrt(ecarts.reduce((s, e) => s + e * e, 0) / ecarts.length) > 0.06) return null;
+  const secteurs = new Set(pts.map(p => Math.floor(((Math.atan2(p.y - c.centre.y, p.x - c.centre.x) + Math.PI) / (2 * Math.PI)) * 36) % 36));
+  return secteurs.size >= 30 ? c : null;
+}

@@ -54,6 +54,8 @@ export type PropsOutils = {
     nouveau: boolean; // réglage du prochain tracé (outil Droite), pas d'objets choisis
     onChoisir: (r: Partial<ReglageDroite>) => void;
   };
+  /** Nom du point choisi (outil Sélectionner). */
+  nomPoint?: { id: string; valeur: string; onChoisir: (nom: string) => void };
   /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */
   mesureAngle?: {
     valeur: boolean | null;

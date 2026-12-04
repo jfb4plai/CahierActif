@@ -10,7 +10,7 @@ import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILL
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, modifierAngles, modifierDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, renommerPoint, modifierAngles, modifierDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
 import { genreDe, longueurDroite, marqueDe, REGLAGE_DROITE } from '../model/droites';
 import type { ReglageDroite } from '../model/droites';
@@ -467,6 +467,9 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
+    nomPoint: outil === 'selectionner' && unSeul?.type === 'point' && selection
+      ? { id: unSeul.id, valeur: unSeul.nom, onChoisir: nom => commit(renommerPoint(dernier.current, selection.page, unSeul.id, nom)) }
+      : undefined,
     miseEnForme: outil === 'texte'
       ? { alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte, onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait, onGras: choisirGras, onSouligne: choisirSouligne }
       : textesChoisis.length > 0
@@ -489,7 +492,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       nombre: objetsChoisis.length,
       multiple: choixMultiple,
       onMultiple: () => setChoixMultiple(m => !m),
-      modifiable: !!unSeul && unSeul.type !== 'trait' && unSeul.type !== 'forme' && unSeul.type !== 'droite' && unSeul.type !== 'angle',
+      modifiable: !!unSeul && unSeul.type !== 'trait' && unSeul.type !== 'forme' && unSeul.type !== 'droite' && unSeul.type !== 'angle' && unSeul.type !== 'point',
       peutGrouper: objetsChoisis.length >= 2 && !dejaUnGroupe,
       peutDegrouper: objetsChoisis.some(o => o.groupe !== undefined),
       onModifier: () => setOrdreModifier(n => n + 1),
@@ -530,6 +533,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
+            suggestions={reglages.suggestions !== false}
             reglageDroite={reglageDroite}
             mesureAngle={mesureAngle}
             rentrantAngle={rentrantAngle}

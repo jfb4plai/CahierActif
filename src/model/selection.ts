@@ -27,6 +27,8 @@ export function objetSous(objets: Objet[], q: Point, rayon = 2, page?: { largeur
   const dessus = [...objets].reverse();
   const touche = (o: Objet) => objetTouche(o, q, rayon, page);
   return (
+    // Un point passe avant les traits qui le traversent : sinon on ne pourrait plus le renommer.
+    dessus.find(o => o.type === 'point' && touche(o)) ??
     dessus.find(o => !(o.type === 'trait' && o.surligneur) && touche(o)) ??
     dessus.find(o => o.type === 'trait' && o.surligneur && touche(o)) ??
     dessus.find(o => o.type === 'forme' && formeContient(o, q, 0))

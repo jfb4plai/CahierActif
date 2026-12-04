@@ -1,4 +1,8 @@
-import { reconnaitre, type Figure } from '../model/reconnaissance';
+import { choixPour, proposerAlignement, type Suggestion } from '../model/suggestions';
+import { nomSuivant } from '../maths/repere';
+import { BarreSuggestion } from './BarreSuggestion';
+import { PointVue } from './PointVue';
+import { recomposerCercle, reconnaitre, type Figure } from '../model/reconnaissance';
 import { changerFond } from '../model/ops';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
@@ -56,6 +60,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** L'outil Redressé propose des figures (réglage). */
+  suggestions: boolean;
   /** Droite, demi-droite ou segment ; mesure et longueur imposée du segment. */
   reglageDroite: ReglageDroite;
   /** Affiche la mesure des nouveaux angles. */
@@ -157,6 +163,8 @@ const CoucheObjets = memo(function CoucheObjets({ objets, idMasque, idEdition, f
           )
         ) : o.type === 'droite' ? (
           <DroiteVue key={o.id} o={o} largeur={largeurPage} hauteur={hauteurPage} />
+        ) : o.type === 'point' ? (
+          <PointVue key={o.id} o={o} />
         ) : o.type === 'angle' ? (
           <Group key={o.id}><AngleVue o={o} /></Group>
         ) : o.type === 'forme' ? (
@@ -178,6 +186,13 @@ export function PageVue(p: Props) {
   const page = p.doc.pages[p.pageIndex];
   // Les refs portent la vérité du geste (plusieurs pointermove peuvent arriver entre deux rendus) ; l'état ne sert qu'à redessiner.
   const traitRef = useRef<Point[] | null>(null);
+  // Outil Redressé : la proposition en cours, et ce qui peut la nourrir (points, morceaux de cercle, dernier segment).
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const pointsRef = useRef<string[]>([]);
+  const morceauxRef = useRef<{ id: string; brut: Point[] }[]>([]);
+  const segmentRef = useRef<string | null>(null);
+  const oublierSuggestion = () => { setSuggestion(null); pointsRef.current = []; morceauxRef.current = []; segmentRef.current = null; };
+  useEffect(() => { if (p.outil !== 'figure') oublierSuggestion(); }, [p.outil]);
   const brouillonRef = useRef<CahierDoc | null>(null); // gommage en cours (un seul « annuler »)
   const [enCours, setEnCours] = useState<Point[] | null>(null);
   const droiteRef = useRef<DroiteEnCours | null>(null);
@@ -686,7 +701,7 @@ export function PageVue(p: Props) {
     if (saisi && !saisi.bouge) {
       if (saisi.selection && !saisi.dejaSelectionne) return; // premier toucher : choisir seulement
       if (saisi.objet.type === 'texte') ouvrirEdition({ texte: saisi.objet, nouveau: false });
-      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle') ouvrirMaths({ objet: saisi.objet, nouveau: false });
+      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle' && saisi.objet.type !== 'point') ouvrirMaths({ objet: saisi.objet, nouveau: false });
       return;
     }
     const trait = traitRef.current;
@@ -696,14 +711,8 @@ export function PageVue(p: Props) {
     brouillonRef.current = null;
     setEnCours(null);
     setBrouillon(null);
-    const figure = trait && p.outil === 'figure' && !traitExact ? reconnaitre(trait) : null;
-    if (trait && figure) {
-      // Deux étapes dans l'historique : le trait d'origine, puis la figure. « Annuler » rend donc le geste de l'élève.
-      const brut: Objet = { id: nouvelId(), type: 'trait', points: trait, couleur: p.couleur, epaisseur: p.epaisseur };
-      const avecBrut = ajouterObjet(p.doc, p.pageIndex, brut);
-      p.onCommit(avecBrut);
-      const net = objetDepuisFigure(figure, brut.id);
-      if (net) p.onCommit(remplacerObjet(avecBrut, p.pageIndex, brut.id, [net]));
+    if (trait && p.outil === 'figure' && !traitExact) {
+      redresser(trait);
     } else if (trait && trait.length > 0) {
       p.onCommit(ajouterObjet(p.doc, p.pageIndex, {
         id: nouvelId(), type: 'trait', points: traitExact ? trait : lisserTrait(trait, p.lissage), couleur: p.couleur, epaisseur: p.epaisseur,
@@ -713,6 +722,48 @@ export function PageVue(p: Props) {
       p.onCommit(gomme);
     }
   };
+  const redresser = (trait: Point[]) => {
+    const presents = new Set(p.doc.pages[p.pageIndex].objets.map(o => o.id));
+    // Un simple toucher (le doigt n'a presque pas bougé) pose un point nommé.
+    if (trait.every(q => Math.hypot(q.x - trait[0].x, q.y - trait[0].y) < 1.5)) {
+      const noms = p.doc.pages[p.pageIndex].objets.flatMap(o => (o.type === 'point' ? [{ nom: o.nom, x: 0, y: 0 }] : []));
+      const q = aimante(trait[0]);
+      const point: Objet = { id: nouvelId(), type: 'point', x: q.x, y: q.y, nom: nomSuivant(noms), couleur: p.couleur };
+      p.onCommit(ajouterObjet(p.doc, p.pageIndex, point));
+      const avant = pointsRef.current.filter(id => presents.has(id));
+      pointsRef.current = [...(avant.length >= 4 ? [] : avant), point.id];
+      setSuggestion(p.suggestions && pointsRef.current.length >= 2 ? { type: 'points', ids: pointsRef.current } : null);
+      return;
+    }
+    pointsRef.current = [];
+    setSuggestion(null);
+    const figure = reconnaitre(trait);
+    const brut: Objet = { id: nouvelId(), type: 'trait', points: trait, couleur: p.couleur, epaisseur: p.epaisseur };
+    // Deux étapes dans l'historique : le trait d'origine, puis la figure. « Annuler » rend donc le geste de l'élève.
+    const avecBrut = ajouterObjet(p.doc, p.pageIndex, brut);
+    p.onCommit(avecBrut);
+    const net = figure && objetDepuisFigure(figure, brut.id);
+    const apres = net ? remplacerObjet(avecBrut, p.pageIndex, brut.id, [net]) : avecBrut;
+    if (net) p.onCommit(apres);
+
+    if (figure?.type === 'segment' && net?.type === 'droite') {
+      const precedent = apres.pages[p.pageIndex].objets.find(o => o.id === segmentRef.current);
+      segmentRef.current = net.id;
+      morceauxRef.current = [];
+      if (p.suggestions && precedent?.type === 'droite') setSuggestion(proposerAlignement(precedent, net));
+      return;
+    }
+    if (figure?.type === 'cercle') { morceauxRef.current = []; return; }
+    morceauxRef.current = [...morceauxRef.current.filter(m => presents.has(m.id)), { id: brut.id, brut: trait }].slice(-6);
+    if (!p.suggestions) return;
+    // Les plus longues suites d'abord : le cercle reprend alors tous les morceaux qui lui appartiennent.
+    for (let k = 0; k < morceauxRef.current.length - 1; k++) {
+      const suite = morceauxRef.current.slice(k);
+      const c = recomposerCercle(suite.map(m => m.brut));
+      if (c) { setSuggestion({ type: 'cercle', ids: suite.map(m => m.id), ...c }); return; }
+    }
+  };
+
   const objetDepuisFigure = (f: Figure, id: string): Objet | null => {
     if (f.type === 'segment') {
       const d = creerDroite(aimante(f.a), aimante(f.b), p.couleur, p.epaisseur, p.marqueDroite, { genre: 'segment', mesure: false, longueurMm: null });
@@ -985,7 +1036,7 @@ export function PageVue(p: Props) {
     const o = selectionnee;
     if (!o) return;
     if (o.type === 'texte') ouvrirEdition({ texte: o, nouveau: false });
-    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle') ouvrirMaths({ objet: o, nouveau: false });
+    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle' && o.type !== 'point') ouvrirMaths({ objet: o, nouveau: false });
   }, [p.ordreModifier]);
 
   return (
@@ -1090,6 +1141,13 @@ export function PageVue(p: Props) {
       {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} pdf={p.pdf} pdfPage={page.origine ?? p.pageIndex} contenu={objetsAffiches} onFin={p.onLoupe} />}
       {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} />}
       {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} onChange={majMaths} onFin={finMaths} />}
+      {(() => {
+        const prop = suggestion && p.outil === 'figure' ? choixPour(p.doc, p.pageIndex, suggestion, { couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }) : null;
+        return prop && (
+          <BarreSuggestion titre={prop.titre} choix={prop.choix} refus={suggestion?.type === 'points' ? 'Non, garder les points' : 'Non, garder mon tracé'}
+            onChoisir={c => { p.onCommit(c.appliquer(p.doc)); oublierSuggestion(); }} onRefuser={oublierSuggestion} />
+        );
+      })()}
       {dialogue?.type === 'operation' && (
         <DialogueOperation
           niveau={p.niveau}

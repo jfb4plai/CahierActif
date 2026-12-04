@@ -1,5 +1,5 @@
 import { Circle, Group, Line, Text } from 'react-konva';
-import { DEMI_CROIX_MM, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
+import { DEMI_CROIX_MM, chevron, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
 import type { Droite } from '../model/types';
 
 /** Droite, demi-droite ou segment, avec une marque (point plein ou croix) sur chacun des deux points. */
@@ -21,6 +21,7 @@ export function DroiteVue({ o, largeur, hauteur }: { o: Droite; largeur: number;
           </Group>
         )
       ))}
+      {o.paralleles && <Line points={chevron(o).flatMap(q => [q.x, q.y])} stroke={o.couleur} strokeWidth={o.epaisseur} lineCap="round" lineJoin="round" />}
       {m && <Text x={m.x - 10} y={m.y - 2.2} width={20} align="center" text={texteLongueur(o)} fontFamily="Arial" fontSize={3.6} fill={o.couleur} listening={false} />}
     </Group>
   );

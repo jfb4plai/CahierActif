@@ -143,6 +143,7 @@ export type Droite = {
   marque?: MarqueDroite;
   genre?: Exclude<GenreDroite, 'droite'>;
   mesure?: boolean;
+  paralleles?: boolean; // codage « parallèles » : un chevron au milieu
 };
 
 /**
@@ -161,8 +162,11 @@ export type Angle = {
   rentrant?: boolean; // l'angle marqué est celui de plus de 180° (de l'autre côté des deux côtés)
 };
 
+/** Point nommé (A, B, C…) posé avec l'outil Redressé. */
+export type PointGeo = { id: string; type: 'point'; x: number; y: number; nom: string; couleur: string };
+
 /** Étendu par le plan 2 (géométrie). */
-export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite | Angle) & AvecGroupe;
+export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite | Angle | PointGeo) & AvecGroupe;
 
 /** Objets qui portent le même identifiant de groupe : choisis, déplacés, recolorés et supprimés ensemble. */
 export type AvecGroupe = { groupe?: string };

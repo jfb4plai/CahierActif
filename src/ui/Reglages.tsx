@@ -44,6 +44,8 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
   const [lissage, setLissage] = useState<Lissage>(initial?.lissage ?? 'aucun');
   const [aimantation, setAimantation] = useState(initial?.aimantation ?? false);
 
+  const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
+
   return (
     <section className="plai-section mx-auto max-w-2xl p-4">
       <h1 className="titre-accueil mb-4">Réglages</h1>
@@ -99,6 +101,15 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
           </label>
         ))}
       </fieldset>
+
+      <fieldset className="plai-card mb-4 p-4">
+        <legend className="font-bold">Suggestions de géométrie</legend>
+        <p className="mb-2 text-[var(--text2)]">Avec l’outil Redressé, l’application peut proposer un cercle, des parallèles ou une figure à partir de points. Couper les suggestions quand l’exercice consiste à construire soi-même.</p>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-2 h-5 w-5" checked={suggestions} onChange={e => setSuggestions(e.target.checked)} />
+          <span><strong>Proposer des figures</strong><span className="block text-[var(--text2)]">Rien n’est tracé sans toucher un bouton.</span></span>
+        </label>
+      </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>
         <p className="mb-2 text-[var(--text2)]">Avec un code à 4 chiffres, l’élève ne peut plus ouvrir ces réglages ni supprimer un document ou un dossier, et une confirmation est demandée avant de quitter un document. Ce code évite les erreurs et les jeux ; il ne protège pas contre quelqu’un qui efface les données du site.</p>
@@ -124,7 +135,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions })}>Valider</button>
       </div>
     </section>
   );
