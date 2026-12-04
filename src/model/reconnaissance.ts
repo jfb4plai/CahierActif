@@ -98,3 +98,13 @@ export function recomposerCercle(morceaux: Point[][]): { centre: Point; rayon: n
   const secteurs = new Set(pts.map(p => Math.floor(((Math.atan2(p.y - c.centre.y, p.x - c.centre.x) + Math.PI) / (2 * Math.PI)) * 36) % 36));
   return secteurs.size >= 30 ? c : null;
 }
+
+/** Plus grande dimension (mm) d'un geste encore compris comme « poser un point » : un doigt dérape de quelques millimètres. */
+const POINT_MAX_MM = 5;
+
+/** Le geste est-il un toucher ? Rend alors le milieu du petit tracé, où poser le point ; null pour un vrai trait. */
+export function pointTouche(trait: Point[]): Point | null {
+  const xs = trait.map(q => q.x), ys = trait.map(q => q.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return Math.hypot(x1 - x0, y1 - y0) <= POINT_MAX_MM ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } : null;
+}

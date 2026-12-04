@@ -2,7 +2,7 @@ import { choixPour, proposerAlignement, type Suggestion } from '../model/suggest
 import { nomSuivant } from '../maths/repere';
 import { BarreSuggestion } from './BarreSuggestion';
 import { PointVue } from './PointVue';
-import { recomposerCercle, reconnaitre, type Figure } from '../model/reconnaissance';
+import { pointTouche, recomposerCercle, reconnaitre, type Figure } from '../model/reconnaissance';
 import { changerFond } from '../model/ops';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Circle, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
@@ -724,10 +724,11 @@ export function PageVue(p: Props) {
   };
   const redresser = (trait: Point[]) => {
     const presents = new Set(p.doc.pages[p.pageIndex].objets.map(o => o.id));
-    // Un simple toucher (le doigt n'a presque pas bougé) pose un point nommé.
-    if (trait.every(q => Math.hypot(q.x - trait[0].x, q.y - trait[0].y) < 1.5)) {
+    // Un toucher, même avec un petit dérapage, pose un point nommé.
+    const touche = pointTouche(trait);
+    if (touche) {
       const noms = p.doc.pages[p.pageIndex].objets.flatMap(o => (o.type === 'point' ? [{ nom: o.nom, x: 0, y: 0 }] : []));
-      const q = aimante(trait[0]);
+      const q = aimante(touche);
       const point: Objet = { id: nouvelId(), type: 'point', x: q.x, y: q.y, nom: nomSuivant(noms), couleur: p.couleur };
       p.onCommit(ajouterObjet(p.doc, p.pageIndex, point));
       const avant = pointsRef.current.filter(id => presents.has(id));

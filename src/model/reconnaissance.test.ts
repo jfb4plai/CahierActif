@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { reconnaitre } from './reconnaissance';
+import { pointTouche, reconnaitre } from './reconnaissance';
 
 // Tremblement déterministe : le test donne le même résultat à chaque fois.
 const bruit = (i: number) => Math.sin(i * 12.9898) * 0.5;
@@ -32,5 +32,15 @@ describe('reconnaitre', () => {
     expect(reconnaitre(ligneBrisee([0, 0], [50, 0], [25, 40], [0, 0]))).toBeNull();
     expect(reconnaitre(ligneBrisee([0, 0], [40, 0], [40, 40]))).toBeNull();
     expect(reconnaitre([{ x: 1, y: 1 }, { x: 2, y: 1 }])).toBeNull();
+  });
+});
+
+describe('pointTouche', () => {
+  it('petit dérapage du doigt : un point, au milieu du tracé', () => {
+    expect(pointTouche([{ x: 50, y: 40 }, { x: 50, y: 42 }, { x: 50.4, y: 44 }])).toEqual({ x: 50.2, y: 42 });
+    expect(pointTouche([{ x: 5, y: 5 }])).toEqual({ x: 5, y: 5 });
+  });
+  it('au-delà de 5 mm : un trait', () => {
+    expect(pointTouche([{ x: 0, y: 0 }, { x: 0, y: 7 }])).toBeNull();
   });
 });
