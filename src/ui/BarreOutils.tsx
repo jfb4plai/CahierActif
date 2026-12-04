@@ -1,3 +1,4 @@
+import type { ReglageAngles } from './OptionsAngles';
 import type { ReglageTransformer } from './OptionsTransformer';
 import type { ReglageConstruire } from './OptionsConstruire';
 import type { ReglageDroite } from '../model/droites';
@@ -58,6 +59,8 @@ export type PropsOutils = {
   };
   /** Outils d'un bloc non coché dans Réglages. */
   masques?: OutilId[];
+  /** Outil Les angles. */
+  figuresAngles?: ReglageAngles & { onChoisir: (r: Partial<ReglageAngles>) => void };
   /** Outil Transformer. */
   transformer?: ReglageTransformer & { onChoisir: (r: Partial<ReglageTransformer>) => void };
   /** Outil Construire : la construction choisie. */

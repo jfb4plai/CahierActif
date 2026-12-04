@@ -46,6 +46,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
 
   const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
   const [transformations, setTransformations] = useState(initial?.transformations ?? false);
+  const [blocAngles, setBlocAngles] = useState(initial?.blocAngles ?? false);
 
   return (
     <section className="plai-section mx-auto max-w-2xl p-4">
@@ -119,6 +120,10 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
           <input type="checkbox" className="mt-2 h-5 w-5" checked={transformations} onChange={e => setTransformations(e.target.checked)} />
           <span><strong>Transformations</strong><span className="block text-[var(--text2)]">Symétries orthogonale et centrale, translation, rotation, agrandissement et réduction.</span></span>
         </label>
+        <label className="mt-2 flex items-start gap-3">
+          <input type="checkbox" className="mt-2 h-5 w-5" checked={blocAngles} onChange={e => setBlocAngles(e.target.checked)} />
+          <span><strong>Les angles</strong><span className="block text-[var(--text2)]">Types d’angles, adjacents, complémentaires, supplémentaires, opposés par le sommet, droites et sécante, angles des figures.</span></span>
+        </label>
       </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>
@@ -145,7 +150,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, transformations })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, transformations, blocAngles })}>Valider</button>
       </div>
     </section>
   );

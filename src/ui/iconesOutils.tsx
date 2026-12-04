@@ -21,6 +21,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   angle: <><path d="M4 19h16" /><path d="M4 19L15 6" /><path d="M10 19A6 6 0 0 0 7.9 14.4" /></>,
   construire: <><path d="M4 18h16" /><path d="M12 4v14" /><path d="M12 14h4v4" /></>,
   transformer: <><path d="M12 3v18" strokeDasharray="3 3" /><path d="M9 7L3 17h6z" /><path d="M15 7l6 10h-6z" /></>,
+  'figures-angles': <><path d="M3 19L19 5" /><path d="M3 8l17 9" /><path d="M14 9.5a4 4 0 0 1 1 5" /></>,
   'gomme-objet': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h9" /></>,
   'gomme-partielle': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h2M15 20h2M19 20h1" /></>,
   texte: <><path d="M5 7V5h14v2" /><path d="M12 5v14" /><path d="M9 19h6" /></>,

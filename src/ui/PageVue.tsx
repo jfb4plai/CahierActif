@@ -1,3 +1,5 @@
+import { figureAngle } from '../model/figuresAngles';
+import type { ReglageAngles } from './OptionsAngles';
 import { axiale, centrale, figureDe, homothetie, image, rotation, sortDeLaPage, translation, TRANSFORMATIONS, type Application } from '../model/transformations';
 import type { ReglageTransformer } from './OptionsTransformer';
 import { cibleDe, construireParPoint, construireSur } from '../model/constructions';
@@ -64,6 +66,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Outil Les angles : notion à poser. */
+  figuresAngles: ReglageAngles;
   /** Outil Transformer : transformation, angle et rapport. */
   transformer: ReglageTransformer;
   /** Outil Construire : construction choisie et codage. */
@@ -517,6 +521,14 @@ export function PageVue(p: Props) {
       // Premier toucher : point A. Toucher suivant : point B, qui suit le doigt jusqu'au relâchement (ajustable).
       droiteRef.current = dr?.seconde ? { ...dr, b: aimante(q) } : { a: aimante(q), b: null, seconde: false };
       setDroiteEnCours(droiteRef.current);
+      return;
+    }
+    if (p.outil === 'figures-angles') {
+      // La figure est centrée sur le toucher, ramenée assez loin des bords pour rester entière.
+      const borne = (v: number, max: number) => Math.min(max - 45, Math.max(45, v));
+      const f = p.figuresAngles;
+      const figure = figureAngle(f.notion, aimante({ x: borne(q.x, page.largeurMm), y: borne(q.y, page.hauteurMm) }), f, p.couleur, p.epaisseur);
+      p.onCommit(figure.reduce((d, o) => ajouterObjet(d, p.pageIndex, o), p.doc));
       return;
     }
     if (p.outil === 'transformer') {
