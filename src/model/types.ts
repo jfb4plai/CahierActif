@@ -123,7 +123,7 @@ export type Forme = {
 };
 
 /** Marque posée sur les deux points d'une droite : un point plein (diamètre = 2 × l'épaisseur du trait) ou une croix. */
-export type MarqueDroite = 'point' | 'croix';
+export type MarqueDroite = 'point' | 'croix' | 'aucune'; // aucune : droites construites
 
 /** Ce que trace l'outil Droite : droite entière, demi-droite [AB) limitée par A, ou segment [AB]. */
 export type GenreDroite = 'droite' | 'demi' | 'segment';

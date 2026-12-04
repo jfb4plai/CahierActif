@@ -1,3 +1,4 @@
+import type { ReglageConstruire } from './OptionsConstruire';
 import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, Fond, GenreDroite, MarqueDroite, Niveau, TypeForme } from '../model/types';
 import { COULEURS_SURLIGNEUR } from '../lib/couleurs';
@@ -54,6 +55,8 @@ export type PropsOutils = {
     nouveau: boolean; // réglage du prochain tracé (outil Droite), pas d'objets choisis
     onChoisir: (r: Partial<ReglageDroite>) => void;
   };
+  /** Outil Construire : la construction choisie. */
+  construire?: ReglageConstruire & { onChoisir: (r: Partial<ReglageConstruire>) => void };
   /** Nom du point choisi (outil Sélectionner). */
   nomPoint?: { id: string; valeur: string; onChoisir: (nom: string) => void };
   /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */

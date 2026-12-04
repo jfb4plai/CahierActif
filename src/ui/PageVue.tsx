@@ -1,3 +1,5 @@
+import { cibleDe, construireParPoint, construireSur } from '../model/constructions';
+import type { ReglageConstruire } from './OptionsConstruire';
 import { choixPour, proposerAlignement, type Suggestion } from '../model/suggestions';
 import { nomSuivant } from '../maths/repere';
 import { BarreSuggestion } from './BarreSuggestion';
@@ -60,6 +62,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Outil Construire : construction choisie et codage. */
+  construire: ReglageConstruire;
   /** L'outil Redressé propose des figures (réglage). */
   suggestions: boolean;
   /** Droite, demi-droite ou segment ; mesure et longueur imposée du segment. */
@@ -193,6 +197,9 @@ export function PageVue(p: Props) {
   const segmentRef = useRef<string | null>(null);
   const oublierSuggestion = () => { setSuggestion(null); pointsRef.current = []; morceauxRef.current = []; segmentRef.current = null; };
   useEffect(() => { if (p.outil !== 'figure') oublierSuggestion(); }, [p.outil]);
+  // Outil Construire : droite déjà choisie (parallèle, perpendiculaire) et message d'aide.
+  const [enConstruction, setEnConstruction] = useState<{ ref?: string; message: string } | null>(null);
+  useEffect(() => setEnConstruction(null), [p.outil, p.construire.choix]);
   const brouillonRef = useRef<CahierDoc | null>(null); // gommage en cours (un seul « annuler »)
   const [enCours, setEnCours] = useState<Point[] | null>(null);
   const droiteRef = useRef<DroiteEnCours | null>(null);
@@ -504,6 +511,10 @@ export function PageVue(p: Props) {
       setDroiteEnCours(droiteRef.current);
       return;
     }
+    if (p.outil === 'construire') {
+      construire(q);
+      return;
+    }
     if (p.outil === 'angle') {
       // Presser l'angle qui vient d'être tracé (choisi) le déplace : pas besoin de changer d'outil.
       const choisi = !angleRef.current && p.selectionId ? objets.find(o => o.id === p.selectionId && o.type === 'angle') : undefined;
@@ -722,6 +733,33 @@ export function PageVue(p: Props) {
       p.onCommit(gomme);
     }
   };
+  const construire = (q: Point) => {
+    const c = p.construire.choix;
+    const encre = { couleur: p.couleur, epaisseur: p.epaisseur, marques: p.construire.marques };
+    const ref = objets.find(o => o.id === enConstruction?.ref);
+    if ((c === 'parallele' || c === 'perpendiculaire') && ref?.type === 'droite') {
+      // Un point nommé tout proche attire le toucher : la droite passe alors exactement par lui.
+      const proche = objets.find(o => o.type === 'point' && Math.hypot(o.x - q.x, o.y - q.y) <= 3);
+      const suite = construireParPoint(p.doc, p.pageIndex, c, ref, proche?.type === 'point' ? { x: proche.x, y: proche.y } : aimante(q), encre);
+      if (!suite) { setEnConstruction({ ref: ref.id, message: 'Ce point est sur la droite : toucher un point à côté.' }); return; }
+      p.onCommit(suite);
+      setEnConstruction(null);
+      return;
+    }
+    const cible = cibleDe(p.doc, p.pageIndex, c, q);
+    if (!cible) {
+      setEnConstruction({ message: c === 'bissectrice' ? 'Toucher un côté d’un angle tracé avec l’outil Angle.'
+        : c === 'parallele' || c === 'perpendiculaire' ? 'Toucher d’abord une droite ou un segment.' : 'Toucher un segment (outil Droite, option Segment).' });
+      return;
+    }
+    if ((c === 'parallele' || c === 'perpendiculaire') && cible.type === 'droite') {
+      setEnConstruction({ ref: cible.id, message: 'Toucher maintenant le point de passage.' });
+      return;
+    }
+    p.onCommit(construireSur(p.doc, p.pageIndex, c, cible, encre));
+    setEnConstruction(null);
+  };
+
   const redresser = (trait: Point[]) => {
     const presents = new Set(p.doc.pages[p.pageIndex].objets.map(o => o.id));
     // Un toucher, même avec un petit dérapage, pose un point nommé.
@@ -1149,6 +1187,9 @@ export function PageVue(p: Props) {
             onChoisir={c => { p.onCommit(c.appliquer(p.doc)); oublierSuggestion(); }} onRefuser={oublierSuggestion} />
         );
       })()}
+      {p.outil === 'construire' && enConstruction && (
+        <BarreSuggestion titre={enConstruction.message} choix={[]} refus="Fermer" onChoisir={() => {}} onRefuser={() => setEnConstruction(null)} />
+      )}
       {dialogue?.type === 'operation' && (
         <DialogueOperation
           niveau={p.niveau}

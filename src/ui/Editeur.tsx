@@ -1,3 +1,4 @@
+import type { ReglageConstruire } from './OptionsConstruire';
 import { useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { ETAT_INITIAL, type EtatStylet } from '../input/pointerPolicy';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
@@ -72,6 +73,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   // Marque des points des nouvelles droites : le point par défaut, la croix au choix.
   const [marqueDroite, setMarqueDroite] = useState<MarqueDroite>('point');
   const [reglageDroite, setReglageDroite] = useState<ReglageDroite>(REGLAGE_DROITE);
+  const [reglageConstruire, setReglageConstruire] = useState<ReglageConstruire>({ choix: 'milieu', marques: 1 });
   const [selection, setSelection] = useState<{ page: number; ids: string[] } | null>(null);
   const [choixMultiple, setChoixMultiple] = useState(false);
   const [ordreModifier, setOrdreModifier] = useState(0);
@@ -467,6 +469,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
+    construire: outil === 'construire' ? { ...reglageConstruire, onChoisir: r => setReglageConstruire(v => ({ ...v, ...r })) } : undefined,
     nomPoint: outil === 'selectionner' && unSeul?.type === 'point' && selection
       ? { id: unSeul.id, valeur: unSeul.nom, onChoisir: nom => commit(renommerPoint(dernier.current, selection.page, unSeul.id, nom)) }
       : undefined,
@@ -487,7 +490,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: taillePtTexte, onChoisir: choisirTaille }
       : textesChoisis.length > 0 ? { valeur: taillesChoisies.size === 1 ? [...taillesChoisies][0] : null, onChoisir: choisirTaille } : undefined,
     palette: outil === 'selectionner' ? (objetsChoisis.length > 0 ? (tousSurligneur ? 'surligneur' : 'encre') : null) : !dessine ? null : surligneur ? 'surligneur' : 'encre',
-    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'figure' || outil === 'formes' || outil === 'droite' || outil === 'angle',
+    montrerEpaisseur: outil === 'selectionner' ? aEpaisseur : outil === 'stylo' || outil === 'figure' || outil === 'construire' || outil === 'formes' || outil === 'droite' || outil === 'angle',
     selection: outil === 'selectionner' ? {
       nombre: objetsChoisis.length,
       multiple: choixMultiple,
@@ -533,6 +536,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
+            construire={reglageConstruire}
             suggestions={reglages.suggestions !== false}
             reglageDroite={reglageDroite}
             mesureAngle={mesureAngle}

@@ -1,3 +1,4 @@
+import { OptionsConstruire } from './OptionsConstruire';
 import { ChampNomPoint } from './ChampNomPoint';
 import { ChampLongueur } from './ChampLongueur';
 import { useEffect, useState } from 'react';
@@ -78,7 +79,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.construire || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -266,6 +267,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
           )}
         </div>
       )}
+      {p.construire && <OptionsConstruire {...p.construire} />}
       {p.nomPoint && <ChampNomPoint key={p.nomPoint.id} valeur={p.nomPoint.valeur} onChoisir={p.nomPoint.onChoisir} />}
       {p.marqueDroite && (
         <div role="group" aria-label="Marque des points de la droite" className="flex flex-wrap items-center gap-2">

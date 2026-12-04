@@ -56,7 +56,7 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras
       const taille = 10; // points
       p.drawText(texte, { x: X(r0, m.x) - font.widthOfTextAtSize(texte, taille) / 2, y: Y(r0, m.y) - taille * 0.35, size: taille, font, color: couleur(o.couleur) });
     }
-    for (const q of [o.a, o.b]) { // une marque sur chaque point : rond plein (diamètre = 2 × épaisseur) ou croix
+    for (const q of marqueDe(o) === 'aucune' ? [] : [o.a, o.b]) { // une marque sur chaque point : rond plein (diamètre = 2 × épaisseur) ou croix
       if (marqueDe(o) === 'point') {
         p.drawCircle({ x: X(r0, q.x), y: Y(r0, q.y), size: rayonPoint(o.epaisseur) * K, color: couleur(o.couleur) });
       } else {

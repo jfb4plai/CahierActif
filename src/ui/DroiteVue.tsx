@@ -11,7 +11,7 @@ export function DroiteVue({ o, largeur, hauteur }: { o: Droite; largeur: number;
   return (
     <Group>
       {s && <Line points={[s.x1, s.y1, s.x2, s.y2]} stroke={o.couleur} strokeWidth={o.epaisseur} lineCap="round" hitStrokeWidth={4} />}
-      {[o.a, o.b].map((q, i) => (
+      {marqueDe(o) !== 'aucune' && [o.a, o.b].map((q, i) => (
         point ? (
           <Circle key={i} x={q.x} y={q.y} radius={rayonPoint(o.epaisseur)} fill={o.couleur} />
         ) : (
