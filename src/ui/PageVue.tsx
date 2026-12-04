@@ -6,7 +6,8 @@ import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { ptVersMm, ratioPixelsMax } from '../lib/units';
 import { motifFond, type Motif } from '../model/fonds';
 import { COTE_MIN_ANGLE_MM, creerAngle, deplacerParSommet } from '../model/angles';
-import { creerDroite } from '../model/droites';
+import { creerDroite, secondPoint } from '../model/droites';
+import type { ReglageDroite } from '../model/droites';
 import { formeContient, formeDepuisGlisse } from '../model/formes';
 import { aimanter, SEUIL_AIMANT_PX } from '../model/aimantation';
 import { angleVersPoignee, arc, areteProche, ecartAngle, longueurCm, projeter, type IdInstrument, type Instrument } from '../model/instruments';
@@ -53,6 +54,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Droite, demi-droite ou segment ; mesure et longueur imposée du segment. */
+  reglageDroite: ReglageDroite;
   /** Affiche la mesure des nouveaux angles. */
   mesureAngle: boolean;
   /** Les nouveaux angles sont ceux de plus de 180°. */
@@ -298,7 +301,7 @@ export function PageVue(p: Props) {
   const gommer = (d: CahierDoc, q: Point): CahierDoc => {
     const objs = d.pages[p.pageIndex].objets;
     if (p.outil === 'gomme-objet') {
-      const cible = [...objs].reverse().find(o => objetTouche(o, q, RAYON_GOMME));
+      const cible = [...objs].reverse().find(o => objetTouche(o, q, RAYON_GOMME, d.pages[p.pageIndex]));
       return cible ? supprimerObjet(d, p.pageIndex, cible.id) : d;
     }
     let out = d;
@@ -501,7 +504,7 @@ export function PageVue(p: Props) {
       return;
     }
     if (p.outil === 'selectionner') {
-      const cible = objetSous(objets, q, 2.5);
+      const cible = objetSous(objets, q, 2.5, page);
       const membres = cible ? membresDuGroupe(objets, cible.id) : [];
       if (p.choixMultiple) {
         // Mode « Choisir plusieurs » : un toucher ajoute ou retire l'objet (et son groupe) ; rien n'est déplacé.
@@ -652,7 +655,7 @@ export function PageVue(p: Props) {
     }
     const dr = droiteRef.current;
     if (dr) {
-      const d = dr.b ? creerDroite(dr.a, dr.b, p.couleur, p.epaisseur, p.marqueDroite) : null;
+      const d = dr.b ? creerDroite(dr.a, dr.b, p.couleur, p.epaisseur, p.marqueDroite, p.reglageDroite) : null;
       if (d) {
         droiteRef.current = null;
         setDroiteEnCours(null);
@@ -1012,7 +1015,8 @@ export function PageVue(p: Props) {
                 : <Line points={[s.x, s.y, a.x, a.y]} stroke={p.couleur} strokeWidth={p.epaisseur} lineCap="round" listening={false} />;
             })()}
             {droiteEnCours && (
-              <DroiteVue o={{ id: 'apercu', type: 'droite', a: droiteEnCours.a, b: droiteEnCours.b ?? droiteEnCours.a, couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }}
+              <DroiteVue o={{ id: 'apercu', type: 'droite', a: droiteEnCours.a, b: droiteEnCours.b ? secondPoint(droiteEnCours.a, droiteEnCours.b, p.reglageDroite) : droiteEnCours.a, couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite,
+                genre: p.reglageDroite.genre === 'droite' ? undefined : p.reglageDroite.genre, mesure: p.reglageDroite.mesure && !!droiteEnCours.b }}
                 largeur={page.largeurMm} hauteur={page.hauteurMm} />
             )}
           </Layer>

@@ -1,3 +1,4 @@
+import { ChampLongueur } from './ChampLongueur';
 import { useEffect, useState } from 'react';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MAX_MM, SURLIGNEUR_EPAISSEUR_MIN_MM, SURLIGNEUR_EPAISSEUR_PAS_MM, SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { FORMES } from '../model/formes';
@@ -76,7 +77,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -103,6 +104,12 @@ export function BarreBas(p: PropsOutils) {
   );
 }
 
+const GENRES_DROITE = [
+  { id: 'droite', libelle: 'Droite', aide: 'Passe par les deux points et continue de chaque côté' },
+  { id: 'demi', libelle: 'Demi-droite', aide: 'Commence au premier point et passe par le deuxième' },
+  { id: 'segment', libelle: 'Segment', aide: 'Va d’un point à l’autre' },
+] as const;
+
 function Zoom({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
   return (
     <div className="carte-flottante pointer-events-auto flex shrink-0 items-center gap-2 p-2" role="group" aria-label="Zoom">
@@ -119,7 +126,7 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
   return (
     <div className="carte-flottante pointer-events-auto flex flex-wrap items-center gap-x-6 gap-y-2 p-3 shadow-2xl ring-1 ring-[var(--border2)]" role="group" aria-label="Options de l’outil">
       {p.outil === 'droite' && (
-        <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième : la droite passe par les deux. Les points se déplacent ensuite avec Sélectionner.</p>
+        <p className="text-base text-[var(--text2)]">Toucher le premier point, puis le deuxième. Demi-droite : elle commence au premier. Les points se déplacent ensuite avec Sélectionner.</p>
       )}
       {p.outil === 'angle' && (
         <p className="text-base text-[var(--text2)]">Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle, un coin s’il est droit (90°). Pour le déplacer : le glisser par un côté ou par son sommet. Le bout d’un côté change l’ouverture.</p>
@@ -234,6 +241,25 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
             onClick={() => p.mesureAngle?.onRentrant(!p.mesureAngle.rentrant)}>
             Plus de 180°
           </button>
+        </div>
+      )}
+      {p.reglageDroite && (
+        <div role="group" aria-label="Type de tracé" className="flex flex-wrap items-center gap-2">
+          <div className={CONTENEUR_SEGMENTS}>
+            {GENRES_DROITE.map(g => (
+              <button key={g.id} type="button" className={p.reglageDroite?.genre === g.id ? SEGMENT_ACTIF : SEGMENT} aria-pressed={p.reglageDroite?.genre === g.id}
+                title={g.aide} onClick={() => p.reglageDroite?.onChoisir({ genre: g.id })}>{g.libelle}</button>
+            ))}
+          </div>
+          {p.reglageDroite.segment && (
+            <>
+              <button type="button" className={`${p.reglageDroite.mesure ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE}`} aria-pressed={!!p.reglageDroite.mesure}
+                title="Écrit la longueur en cm à côté du segment." onClick={() => p.reglageDroite?.onChoisir({ mesure: !p.reglageDroite.mesure })}>
+                Afficher la longueur
+              </button>
+              <ChampLongueur valeurMm={p.reglageDroite.longueurMm} direct={p.reglageDroite.nouveau} onChoisir={mm => p.reglageDroite?.onChoisir({ longueurMm: mm })} />
+            </>
+          )}
         </div>
       )}
       {p.marqueDroite && (

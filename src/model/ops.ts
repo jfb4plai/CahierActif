@@ -1,3 +1,5 @@
+import { aLongueur } from './droites';
+import type { ReglageDroite } from './droites';
 import { A4, nouvelId } from './types';
 import type { CahierDoc, Fond, ImageSource, MarqueDroite, Niveau, Objet, Page, TaillePage, Texte } from './types';
 
@@ -170,6 +172,24 @@ export function modifierAngles(doc: CahierDoc, i: number, ids: string[], patch: 
 
 /** Affiche ou cache la mesure des angles choisis. */
 export const mesurerAngles = (doc: CahierDoc, i: number, ids: string[], mesure: boolean): CahierDoc => modifierAngles(doc, i, ids, { mesure });
+
+/** Type, mesure ou longueur (segments) appliqués aux droites choisies ; les autres objets sont ignorés. */
+export function modifierDroites(doc: CahierDoc, i: number, ids: string[], r: Partial<ReglageDroite>): CahierDoc {
+  const s = new Set(ids);
+  return majPage(doc, i, p => ({
+    ...p,
+    objets: p.objets.map(o => {
+      if (!s.has(o.id) || o.type !== 'droite') return o;
+      const d = { ...o };
+      if (r.genre === 'droite') delete d.genre;
+      else if (r.genre) d.genre = r.genre;
+      if (r.mesure !== undefined) d.mesure = r.mesure;
+      if (r.longueurMm != null && d.genre === 'segment') d.b = aLongueur(d.a, d.b, r.longueurMm);
+      if (d.genre !== 'segment') delete d.mesure;
+      return d;
+    }),
+  }));
+}
 
 /** Marque (point ou croix) appliquée aux droites choisies ; les autres objets sont ignorés. */
 export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque: MarqueDroite): CahierDoc {

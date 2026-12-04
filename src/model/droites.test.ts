@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerDroite, distPointDroite, droiteSurPage, prolongerDansRect } from './droites';
+import { REGLAGE_DROITE, texteLongueur, creerDroite, distPointDroite, droiteSurPage, prolongerDansRect } from './droites';
 import { objetTouche } from './gomme';
 import { deplacerObjet, ajouterObjet, nouveauDocVierge } from './ops';
 import { boiteObjet } from './boites';
@@ -50,7 +50,7 @@ describe('creerDroite', () => {
     const d = creerDroite({ x: 10, y: 10 }, { x: 50, y: 30 }, '#dc2626', 1.6)!;
     expect(d).toMatchObject({ type: 'droite', a: { x: 10, y: 10 }, b: { x: 50, y: 30 }, couleur: '#dc2626', epaisseur: 1.6 });
   });
-  it('droiteSurPage : segment de bord à bord passant par A et B', () => {
+  it('droiteSurPage : trait passant par A et B', () => {
     const d = creerDroite({ x: 10, y: 10 }, { x: 50, y: 30 }, '#000000', 0.8)!;
     const s = droiteSurPage(d, 210, 297)!;
     expect(distPointDroite({ x: s.x1, y: s.y1 }, d.a, d.b)).toBeCloseTo(0);
@@ -73,5 +73,34 @@ describe('droite dans le modèle', () => {
     const o = doc.pages[0].objets[0] as Droite;
     expect(o.a).toEqual({ x: 15, y: 7 });
     expect(o.b).toEqual({ x: 55, y: 27 });
+  });
+});
+
+describe('arrêt à 3 cm, demi-droite, segment', () => {
+  const A = { x: 60, y: 100 };
+  const B = { x: 100, y: 100 };
+  const trace = (r: Partial<typeof REGLAGE_DROITE>, a = A, b = B) => {
+    const s = droiteSurPage(creerDroite(a, b, '#000000', 0.8, 'point', { ...REGLAGE_DROITE, ...r })!, 210, 297)!;
+    return [s.x1, s.y1, s.x2, s.y2].map(v => Math.round(v));
+  };
+  it('droite : de 3 cm à 3 cm', () => expect(trace({})).toEqual([30, 100, 180, 100]));
+  it('demi-droite : part de A', () => {
+    expect(trace({ genre: 'demi' })).toEqual([60, 100, 180, 100]);
+    expect(trace({ genre: 'demi' }, B, A)).toEqual([100, 100, 30, 100]);
+  });
+  it('segment : de A à B', () => expect(trace({ genre: 'segment' })).toEqual([60, 100, 100, 100]));
+  it('point dans la marge : le trait va quand même jusqu’à lui', () => {
+    expect(trace({}, { x: 10, y: 100 })).toEqual([10, 100, 180, 100]);
+    expect(trace({}, { x: 10, y: 10 }, { x: 80, y: 10 })).toEqual([10, 10, 80, 10]);
+  });
+  it('longueur imposée et mesure', () => {
+    const d = creerDroite(A, B, '#000000', 0.8, 'point', { genre: 'segment', mesure: true, longueurMm: 55 })!;
+    expect(d.b).toEqual({ x: 115, y: 100 });
+    expect(texteLongueur(d)).toBe('5,5 cm');
+  });
+  it('gomme : pas de toucher dans la partie non dessinée', () => {
+    const d = creerDroite(A, B, '#000000', 0.8)!;
+    expect(objetTouche(d, { x: 10, y: 100 }, 1, { largeurMm: 210, hauteurMm: 297 })).toBe(false);
+    expect(objetTouche(d, { x: 150, y: 100 }, 1, { largeurMm: 210, hauteurMm: 297 })).toBe(true);
   });
 });

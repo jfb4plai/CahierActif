@@ -23,9 +23,9 @@ function boiteTrait(t: Trait): Boite {
  * Ordre : les objets du dessus d'abord ; un surligneur ne masque jamais ce qui est dessous ;
  * en dernier recours, l'intérieur d'une forme (le contour seul est difficile à viser).
  */
-export function objetSous(objets: Objet[], q: Point, rayon = 2): Objet | undefined {
+export function objetSous(objets: Objet[], q: Point, rayon = 2, page?: { largeurMm: number; hauteurMm: number }): Objet | undefined {
   const dessus = [...objets].reverse();
-  const touche = (o: Objet) => objetTouche(o, q, rayon);
+  const touche = (o: Objet) => objetTouche(o, q, rayon, page);
   return (
     dessus.find(o => !(o.type === 'trait' && o.surligneur) && touche(o)) ??
     dessus.find(o => o.type === 'trait' && o.surligneur && touche(o)) ??

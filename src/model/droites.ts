@@ -1,5 +1,5 @@
 import { nouvelId } from './types';
-import type { Droite, MarqueDroite, Point } from './types';
+import type { Droite, GenreDroite, MarqueDroite, Point } from './types';
 
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
 
@@ -36,10 +36,47 @@ export function distPointDroite(p: Point, a: Point, b: Point): number {
 
 export const ECART_MIN_DROITE = 2; // mm : deux points plus proches ne définissent pas une droite sûre
 
-/** Droite par deux points posés sur la feuille ; null s'ils sont trop proches. */
-export function creerDroite(a: Point, b: Point, couleur: string, epaisseur: number, marque: MarqueDroite = 'point'): Droite | null {
+/** Réglages d'un nouveau tracé ; `longueurMm` et `mesure` ne concernent que le segment (null = longueur libre). */
+export type ReglageDroite = { genre: GenreDroite; mesure: boolean; longueurMm: number | null };
+export const REGLAGE_DROITE: ReglageDroite = { genre: 'droite', mesure: false, longueurMm: null };
+
+/** Point situé à longueurMm de a, dans la direction de b. */
+export function aLongueur(a: Point, b: Point, longueurMm: number): Point {
+  const n = Math.hypot(b.x - a.x, b.y - a.y);
+  if (n === 0) return { x: b.x, y: b.y };
+  return { x: a.x + ((b.x - a.x) / n) * longueurMm, y: a.y + ((b.y - a.y) / n) * longueurMm };
+}
+
+/** Second point retenu : celui qui est touché, ou celui qu'impose la longueur d'un segment. */
+export const secondPoint = (a: Point, b: Point, r: ReglageDroite): Point =>
+  r.genre === 'segment' && r.longueurMm != null ? aLongueur(a, b, r.longueurMm) : b;
+
+/** Droite (demi-droite, segment) par deux points posés sur la feuille ; null s'ils sont trop proches. */
+export function creerDroite(a: Point, b: Point, couleur: string, epaisseur: number, marque: MarqueDroite = 'point', reglage: ReglageDroite = REGLAGE_DROITE): Droite | null {
   if (Math.hypot(b.x - a.x, b.y - a.y) < ECART_MIN_DROITE) return null;
-  return { id: nouvelId(), type: 'droite', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, couleur, epaisseur, marque };
+  const fin = secondPoint(a, b, reglage);
+  const { genre, mesure } = reglage;
+  return {
+    id: nouvelId(), type: 'droite', a: { x: a.x, y: a.y }, b: { x: fin.x, y: fin.y }, couleur, epaisseur, marque,
+    ...(genre !== 'droite' ? { genre } : {}), ...(genre === 'segment' && mesure ? { mesure: true } : {}),
+  };
+}
+
+export const genreDe = (d: Pick<Droite, 'genre'>): GenreDroite => d.genre ?? 'droite';
+
+export const longueurDroite = (d: Pick<Droite, 'a' | 'b'>): number => Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y);
+
+/** « 5 cm », « 4,3 cm ». */
+export const texteLongueur = (d: Pick<Droite, 'a' | 'b'>): string => `${String(Math.round(longueurDroite(d)) / 10).replace('.', ',')} cm`;
+
+/** Centre de la mesure : au milieu du segment, décalé de 3,5 mm au-dessus (à droite d'un segment vertical). */
+export function positionLongueur(d: Pick<Droite, 'a' | 'b'>): Point {
+  const n = longueurDroite(d) || 1;
+  let nx = (d.b.y - d.a.y) / n;
+  let ny = -(d.b.x - d.a.x) / n;
+  if (ny > 1e-9 || (Math.abs(ny) <= 1e-9 && nx < 0)) { nx = -nx; ny = -ny; }
+  const ecart = 3.5 + Math.abs(nx) * 5; // un segment raide demande plus de place pour la largeur du texte
+  return { x: (d.a.x + d.b.x) / 2 + nx * ecart, y: (d.a.y + d.b.y) / 2 + ny * ecart };
 }
 
 /** Marque d'une droite : les droites enregistrées sans choix gardent leur croix. */
@@ -49,7 +86,24 @@ export const marqueDe = (d: Pick<Droite, 'marque'>): MarqueDroite => d.marque ??
 export const DEMI_CROIX_MM = 1.2;
 export const rayonPoint = (epaisseur: number): number => epaisseur;
 
-/** Segment à dessiner sur une page de largeur × hauteur (mm). */
+export const MARGE_DROITE_MM = 30;
+
+/**
+ * Trait à dessiner sur une page de largeur × hauteur (mm) : le prolongement s'arrête à 3 cm des bords, mais le trait va
+ * toujours au moins d'un point à l'autre (un point posé dans la marge reste relié).
+ */
 export function droiteSurPage(d: Droite, largeur: number, hauteur: number): Segment | null {
-  return prolongerDansRect(d.a, d.b, 0, largeur, 0, hauteur);
+  const { a, b } = d;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const n2 = dx * dx + dy * dy;
+  if (n2 === 0) return null;
+  const genre = genreDe(d);
+  const m = MARGE_DROITE_MM;
+  const s = genre === 'segment' ? null : prolongerDansRect(a, b, m, largeur - m, m, hauteur - m);
+  // Position le long de (AB) : 0 en A, 1 en B.
+  const t = (x: number, y: number) => ((x - a.x) * dx + (y - a.y) * dy) / n2;
+  const t0 = s && genre === 'droite' ? Math.min(0, t(s.x1, s.y1)) : 0;
+  const t1 = s ? Math.max(1, t(s.x2, s.y2)) : 1;
+  return { x1: a.x + t0 * dx, y1: a.y + t0 * dy, x2: a.x + t1 * dx, y2: a.y + t1 * dy };
 }

@@ -30,7 +30,7 @@ export const OUTILS: Outil[] = [
   { id: 'stylo', libelle: 'Stylo', aide: 'Écrire ou dessiner à main levée', niveaux: TOUS, groupe: GROUPE_DE['stylo'] },
   { id: 'surligneur', libelle: 'Surligneur', aide: 'Surligner un mot ou une ligne, en 6 couleurs', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['surligneur'] },
   { id: 'formes', libelle: 'Formes', aide: 'Glisser sur la page pour tracer une forme ; la toucher pour la modifier ou la déplacer', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['formes'] },
-  { id: 'droite', libelle: 'Droite', aide: 'Toucher deux points de la page : la droite passe par les deux et se prolonge jusqu’aux bords', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['droite'] },
+  { id: 'droite', libelle: 'Droite', aide: 'Droite, demi-droite ou segment : toucher deux points de la page', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['droite'] },
   { id: 'angle', libelle: 'Angle', aide: 'Toucher le sommet, puis un point sur chaque côté : un arc de cercle est tracé dans l’angle (un coin pour un angle droit)', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['angle'] },
   { id: 'gomme-objet', libelle: 'Gomme', aide: 'Toucher un trait ou un texte pour l’effacer en entier', niveaux: TOUS, groupe: GROUPE_DE['gomme-objet'] },
   { id: 'gomme-partielle', libelle: 'Gomme fine', aide: 'Effacer seulement une partie d’un trait', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['gomme-partielle'] },

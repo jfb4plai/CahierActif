@@ -10,9 +10,10 @@ import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILL
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, modifierAngles, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, modifierAngles, modifierDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
-import { marqueDe } from '../model/droites';
+import { genreDe, longueurDroite, marqueDe, REGLAGE_DROITE } from '../model/droites';
+import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
@@ -70,6 +71,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [formeChoisie, setFormeChoisie] = useState<TypeForme>('rectangle');
   // Marque des points des nouvelles droites : le point par défaut, la croix au choix.
   const [marqueDroite, setMarqueDroite] = useState<MarqueDroite>('point');
+  const [reglageDroite, setReglageDroite] = useState<ReglageDroite>(REGLAGE_DROITE);
   const [selection, setSelection] = useState<{ page: number; ids: string[] } | null>(null);
   const [choixMultiple, setChoixMultiple] = useState(false);
   const [ordreModifier, setOrdreModifier] = useState(0);
@@ -302,6 +304,26 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     setMarqueDroite(m);
     if (selection && droitesChoisies.length > 0) commit(marquerDroites(dernier.current, selection.page, idsChoisis, m));
   };
+  // Avec l'outil Droite, le type et la longueur préparent le tracé suivant (le précédent est désélectionné, pas transformé).
+  const segmentsChoisis = droitesChoisies.filter(o => o.type === 'droite' && genreDe(o) === 'segment');
+  const choisirDroite = (r: Partial<ReglageDroite>) => {
+    const nouveauTrace = outil === 'droite' && r.mesure === undefined;
+    if (outil === 'droite') setReglageDroite(v => ({ ...v, ...r }));
+    if (nouveauTrace) setSelection(null);
+    else if (selection && droitesChoisies.length > 0) commit(modifierDroites(dernier.current, selection.page, idsChoisis, r));
+  };
+  const commun = <T,>(valeurs: T[]): T | null => (new Set(valeurs).size === 1 ? valeurs[0] : null);
+  const barreDroite = outil === 'droite'
+    ? { ...reglageDroite, segment: reglageDroite.genre === 'segment', nouveau: true, onChoisir: choisirDroite }
+    : droitesChoisies.length > 0
+      ? {
+        genre: commun(droitesChoisies.map(o => (o.type === 'droite' ? genreDe(o) : 'droite'))),
+        segment: segmentsChoisis.length === droitesChoisies.length,
+        mesure: commun(segmentsChoisis.map(o => o.type === 'droite' && !!o.mesure)),
+        longueurMm: commun(segmentsChoisis.map(o => (o.type === 'droite' ? Math.round(longueurDroite(o)) : 0))),
+        nouveau: false, onChoisir: choisirDroite,
+      }
+      : undefined;
   const choisirOutil = (o: OutilId) => {
     setOutil(o);
     if (o !== 'formes' && o !== 'selectionner' && o !== 'droite' && o !== 'angle') setSelection(null);
@@ -444,6 +466,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     marqueDroite: outil === 'droite'
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
+    reglageDroite: barreDroite,
     miseEnForme: outil === 'texte'
       ? { alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte, onAlignement: choisirAlignement, onInterligne: choisirInterligne, onRetrait: choisirRetrait, onGras: choisirGras, onSouligne: choisirSouligne }
       : textesChoisis.length > 0
@@ -507,6 +530,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             niveau={reglages.niveau}
             formeChoisie={formeChoisie}
             marqueDroite={marqueDroite}
+            reglageDroite={reglageDroite}
             mesureAngle={mesureAngle}
             rentrantAngle={rentrantAngle}
             miseEnFormeTexte={{ alignement: alignementTexte, interligne: interligneTexte, retrait: retraitTexte, gras: grasTexte, souligne: soulignTexte }}

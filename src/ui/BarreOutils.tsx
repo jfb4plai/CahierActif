@@ -1,4 +1,5 @@
-import type { AlignementTexte, Fond, MarqueDroite, Niveau, TypeForme } from '../model/types';
+import type { ReglageDroite } from '../model/droites';
+import type { AlignementTexte, Fond, GenreDroite, MarqueDroite, Niveau, TypeForme } from '../model/types';
 import { COULEURS_SURLIGNEUR } from '../lib/couleurs';
 import { FONDS } from '../model/fonds';
 import { FORMES } from '../model/formes';
@@ -44,6 +45,15 @@ export type PropsOutils = {
   };
   /** Marque des points d'une droite (point ou croix) : `valeur` null = marques différentes parmi les droites choisies. */
   marqueDroite?: { valeur: MarqueDroite | null; onChoisir: (m: MarqueDroite) => void };
+  /** Droite, demi-droite ou segment. `genre` / `mesure` / `longueurMm` null = différents, ou pas de longueur imposée. */
+  reglageDroite?: {
+    genre: GenreDroite | null;
+    segment: boolean;
+    mesure: boolean | null;
+    longueurMm: number | null;
+    nouveau: boolean; // réglage du prochain tracé (outil Droite), pas d'objets choisis
+    onChoisir: (r: Partial<ReglageDroite>) => void;
+  };
   /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */
   mesureAngle?: {
     valeur: boolean | null;

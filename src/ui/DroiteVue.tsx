@@ -1,11 +1,12 @@
-import { Circle, Group, Line } from 'react-konva';
-import { DEMI_CROIX_MM, droiteSurPage, marqueDe, rayonPoint } from '../model/droites';
+import { Circle, Group, Line, Text } from 'react-konva';
+import { DEMI_CROIX_MM, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
 import type { Droite } from '../model/types';
 
-/** Droite prolongée jusqu'aux bords de la page, avec une marque (point plein ou croix) sur chacun des deux points. */
+/** Droite, demi-droite ou segment, avec une marque (point plein ou croix) sur chacun des deux points. */
 export function DroiteVue({ o, largeur, hauteur }: { o: Droite; largeur: number; hauteur: number }) {
   const s = droiteSurPage(o, largeur, hauteur);
   const point = marqueDe(o) === 'point';
+  const m = o.genre === 'segment' && o.mesure ? positionLongueur(o) : null;
   const epCroix = Math.max(0.35, o.epaisseur);
   return (
     <Group>
@@ -20,6 +21,7 @@ export function DroiteVue({ o, largeur, hauteur }: { o: Droite; largeur: number;
           </Group>
         )
       ))}
+      {m && <Text x={m.x - 10} y={m.y - 2.2} width={20} align="center" text={texteLongueur(o)} fontFamily="Arial" fontSize={3.6} fill={o.couleur} listening={false} />}
     </Group>
   );
 }

@@ -56,7 +56,7 @@ function page1(): Page {
     forme('triangle', 108, 124, 18, 16, ROUGE),
     forme('fleche-droite', 138, 129, 32, 6, BLEU),
 
-    etiquette(15, 150, 180, 'Commande : Droite. Toucher deux points : la droite passe par les deux et va jusqu’aux bords.'),
+    etiquette(15, 150, 180, 'Commande : Droite. Toucher deux points : la droite passe par les deux. Aussi : demi-droite, segment.'),
     (creerDroite({ x: 30, y: 164 }, { x: 150, y: 166 }, ROUGE, 0.4) as Objet),
 
     etiquette(15, 178, 180, 'Commandes pour corriger : Gomme (Trait entier, ou Partie du trait), Annuler (défait le dernier geste), Rétablir.'),

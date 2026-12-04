@@ -125,8 +125,12 @@ export type Forme = {
 /** Marque posée sur les deux points d'une droite : un point plein (diamètre = 2 × l'épaisseur du trait) ou une croix. */
 export type MarqueDroite = 'point' | 'croix';
 
+/** Ce que trace l'outil Droite : droite entière, demi-droite [AB) limitée par A, ou segment [AB]. */
+export type GenreDroite = 'droite' | 'demi' | 'segment';
+
 /**
- * Droite par deux points posés sur la feuille ; prolongée jusqu'aux bords de la page. Les deux points sont modifiables.
+ * Droite, demi-droite ou segment par deux points posés sur la feuille. Droite et demi-droite s'arrêtent à 3 cm des bords de
+ * la page. Les deux points sont modifiables. `genre` absent = droite ; `mesure` : longueur affichée (segment seulement).
  * `marque` absent = croix (documents créés avant le choix du point).
  */
 export type Droite = {
@@ -137,6 +141,8 @@ export type Droite = {
   couleur: string;
   epaisseur: number; // mm
   marque?: MarqueDroite;
+  genre?: Exclude<GenreDroite, 'droite'>;
+  mesure?: boolean;
 };
 
 /**

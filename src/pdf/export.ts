@@ -1,6 +1,6 @@
 import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
-import { DEMI_CROIX_MM, droiteSurPage, marqueDe, rayonPoint } from '../model/droites';
+import { DEMI_CROIX_MM, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
 import { ptVersMm } from '../lib/units';
 import { positionMesure, pointsMarque, texteMesure } from '../model/angles';
 import { cheminsPage } from '../model/formes';
@@ -45,6 +45,12 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras
       p.drawLine({ start: { x: X(r0, x1), y: Y(r0, y1) }, end: { x: X(r0, x2), y: Y(r0, y2) }, thickness: o.epaisseur * K, color: couleur(o.couleur), lineCap: LineCapStyle.Round });
     const s = droiteSurPage(o, page.largeurMm, page.hauteurMm);
     if (s) trait(s.x1, s.y1, s.x2, s.y2);
+    if (o.genre === 'segment' && o.mesure) {
+      const m = positionLongueur(o);
+      const texte = encodable(font, texteLongueur(o));
+      const taille = 10; // points
+      p.drawText(texte, { x: X(r0, m.x) - font.widthOfTextAtSize(texte, taille) / 2, y: Y(r0, m.y) - taille * 0.35, size: taille, font, color: couleur(o.couleur) });
+    }
     for (const q of [o.a, o.b]) { // une marque sur chaque point : rond plein (diamètre = 2 × épaisseur) ou croix
       if (marqueDe(o) === 'point') {
         p.drawCircle({ x: X(r0, q.x), y: Y(r0, q.y), size: rayonPoint(o.epaisseur) * K, color: couleur(o.couleur) });

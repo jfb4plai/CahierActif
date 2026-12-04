@@ -1,6 +1,6 @@
 import { distPointAngle } from './angles';
 import { boiteObjet, hauteurTexte } from './boites';
-import { distPointDroite } from './droites';
+import { distPointDroite, droiteSurPage, genreDe } from './droites';
 import { formeTouchee } from './formes';
 import { distPointSegmentXY } from './geometrie';
 import type { Objet, Point, Trait } from './types';
@@ -20,10 +20,16 @@ function traitTouche(t: Trait, p: Point, rayon: number): boolean {
   return false;
 }
 
-export function objetTouche(o: Objet, p: Point, rayon: number): boolean {
+/** `page` : sa taille limite le toucher d'une droite à sa partie dessinée. */
+export function objetTouche(o: Objet, p: Point, rayon: number, page?: { largeurMm: number; hauteurMm: number }): boolean {
   if (o.type === 'trait') return traitTouche(o, p, rayon);
   if (o.type === 'forme') return formeTouchee(o, p, rayon);
-  if (o.type === 'droite') return distPointDroite(p, o.a, o.b) <= rayon + o.epaisseur / 2;
+  if (o.type === 'droite') {
+    const marge = rayon + o.epaisseur / 2;
+    const s = page ? droiteSurPage(o, page.largeurMm, page.hauteurMm) : null;
+    if (s) return distPointSegment(p, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }) <= marge;
+    return (genreDe(o) === 'segment' ? distPointSegment(p, o.a, o.b) : distPointDroite(p, o.a, o.b)) <= marge;
+  }
   if (o.type === 'angle') return distPointAngle(p, o) <= rayon + o.epaisseur / 2;
   const b = boiteObjet(o);
   return p.x >= b.x - rayon && p.x <= b.x + b.largeur + rayon && p.y >= b.y - rayon && p.y <= b.y + b.hauteur + rayon;
