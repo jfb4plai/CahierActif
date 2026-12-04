@@ -3,7 +3,7 @@ import type { ModeEntree, Niveau } from '../model/types';
 
 /** Côté de la colonne d'outils (P3 et plus) : à droite pour écrire de la main gauche. */
 export type PositionColonne = 'gauche' | 'droite';
-export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean };
+export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; transformations?: boolean };
 
 const CLE = 'cahieractif.reglages';
 const NIVEAUX: Niveau[] = ['p1p2', 'p3p6', 'secondaire'];
@@ -30,7 +30,9 @@ export function lireReglages(s: Storage | null = stockageLocal()): Reglages | nu
       // Réglages enregistrés avant l'aimantation : désactivée, comme avant.
       aimantation: r.aimantation === true,
       // Suggestions de l'outil Redressé : actives tant que l'élève ou l'enseignant ne les coupe pas.
-      ...(r.suggestions === false ? { suggestions: false } : {}) };
+      ...(r.suggestions === false ? { suggestions: false } : {}),
+      // Blocs de géométrie à cocher : absents tant qu'on ne les a pas demandés.
+      ...(r.transformations === true ? { transformations: true } : {}) };
   } catch {
     return null;
   }

@@ -1,3 +1,4 @@
+import type { ReglageTransformer } from './OptionsTransformer';
 import type { ReglageConstruire } from './OptionsConstruire';
 import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, Fond, GenreDroite, MarqueDroite, Niveau, TypeForme } from '../model/types';
@@ -55,6 +56,10 @@ export type PropsOutils = {
     nouveau: boolean; // réglage du prochain tracé (outil Droite), pas d'objets choisis
     onChoisir: (r: Partial<ReglageDroite>) => void;
   };
+  /** Outils d'un bloc non coché dans Réglages. */
+  masques?: OutilId[];
+  /** Outil Transformer. */
+  transformer?: ReglageTransformer & { onChoisir: (r: Partial<ReglageTransformer>) => void };
   /** Outil Construire : la construction choisie. */
   construire?: ReglageConstruire & { onChoisir: (r: Partial<ReglageConstruire>) => void };
   /** Nom du point choisi (outil Sélectionner). */

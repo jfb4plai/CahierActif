@@ -1,3 +1,5 @@
+import { axiale, centrale, figureDe, homothetie, image, rotation, sortDeLaPage, translation, TRANSFORMATIONS, type Application } from '../model/transformations';
+import type { ReglageTransformer } from './OptionsTransformer';
 import { cibleDe, construireParPoint, construireSur } from '../model/constructions';
 import type { ReglageConstruire } from './OptionsConstruire';
 import { choixPour, proposerAlignement, type Suggestion } from '../model/suggestions';
@@ -62,6 +64,8 @@ type Props = {
   formeChoisie: TypeForme;
   /** Marque des points des nouvelles droites. */
   marqueDroite: MarqueDroite;
+  /** Outil Transformer : transformation, angle et rapport. */
+  transformer: ReglageTransformer;
   /** Outil Construire : construction choisie et codage. */
   construire: ReglageConstruire;
   /** L'outil Redressé propose des figures (réglage). */
@@ -142,6 +146,7 @@ const CoucheFond = memo(function CoucheFond({ motif }: { motif: Motif }) {
 });
 
 type PropsObjets = {
+  opacite?: number; // image d'une transformation montrée sans être enregistrée
   objets: Objet[];
   idMasque: string | null;
   idEdition: string | null;
@@ -152,9 +157,9 @@ type PropsObjets = {
   onTransforme: (o: Forme, node: Konva.Node) => void;
 };
 
-const CoucheObjets = memo(function CoucheObjets({ objets, idMasque, idEdition, formesEditables, largeurPage, hauteurPage, onDeplace, onTransforme }: PropsObjets) {
+const CoucheObjets = memo(function CoucheObjets({ opacite, objets, idMasque, idEdition, formesEditables, largeurPage, hauteurPage, onDeplace, onTransforme }: PropsObjets) {
   return (
-    <Layer>
+    <Layer opacity={opacite} listening={opacite === undefined}>
       {objets.map(o =>
         o.type === 'trait' ? (
           o.points.length === 1 ? (
@@ -200,6 +205,9 @@ export function PageVue(p: Props) {
   // Outil Construire : droite déjà choisie (parallèle, perpendiculaire) et message d'aide.
   const [enConstruction, setEnConstruction] = useState<{ ref?: string; message: string } | null>(null);
   useEffect(() => setEnConstruction(null), [p.outil, p.construire.choix]);
+  // Outil Transformer : figure choisie, points déjà touchés, puis image montrée en transparence (non enregistrée).
+  const [enTransfo, setEnTransfo] = useState<{ figure: string; points: Point[]; apercu?: Objet[]; erreur?: string } | null>(null);
+  useEffect(() => setEnTransfo(null), [p.outil, p.transformer.genre, p.transformer.angle, p.transformer.rapport]);
   const brouillonRef = useRef<CahierDoc | null>(null); // gommage en cours (un seul « annuler »)
   const [enCours, setEnCours] = useState<Point[] | null>(null);
   const droiteRef = useRef<DroiteEnCours | null>(null);
@@ -511,6 +519,10 @@ export function PageVue(p: Props) {
       setDroiteEnCours(droiteRef.current);
       return;
     }
+    if (p.outil === 'transformer') {
+      transformerAu(q);
+      return;
+    }
     if (p.outil === 'construire') {
       construire(q);
       return;
@@ -758,6 +770,33 @@ export function PageVue(p: Props) {
     }
     p.onCommit(construireSur(p.doc, p.pageIndex, c, cible, encre));
     setEnConstruction(null);
+  };
+
+  const transformerAu = (q: Point) => {
+    const t = p.transformer;
+    const enCoursT = enTransfo && !enTransfo.apercu && objets.some(o => o.id === enTransfo.figure) ? enTransfo : null;
+    if (!enCoursT) {
+      const cible = objetSous(objets, q, 2.5, page);
+      setEnTransfo(cible && figureDe(objets, cible.id).length > 0 ? { figure: cible.id, points: [] } : null);
+      return;
+    }
+    const figure = figureDe(objets, enCoursT.figure);
+    // Un point nommé tout proche attire le toucher.
+    const proche = objets.find(o => o.type === 'point' && Math.hypot(o.x - q.x, o.y - q.y) <= 3);
+    const ici = proche?.type === 'point' ? { x: proche.x, y: proche.y } : aimante(q);
+    const montrer = (f: Application, points: Point[]) => setEnTransfo({ figure: enCoursT.figure, points, apercu: image(figure, f, p.couleur) });
+    if (t.genre === 'axiale') {
+      const axe = [...objets].reverse().find(o => o.type === 'droite' && !figure.includes(o) && objetTouche(o, q, 3, page));
+      if (axe?.type === 'droite') montrer(axiale(axe.a, axe.b), []);
+      else setEnTransfo({ ...enCoursT, erreur: 'Toucher une droite ou un segment qui ne fait pas partie de la figure.' });
+      return;
+    }
+    if (t.genre === 'translation') {
+      if (enCoursT.points.length === 0) setEnTransfo({ ...enCoursT, points: [ici] });
+      else montrer(translation(enCoursT.points[0], ici), [...enCoursT.points, ici]);
+      return;
+    }
+    montrer(t.genre === 'centrale' ? centrale(ici) : t.genre === 'rotation' ? rotation(ici, t.angle) : homothetie(ici, t.rapport), [ici]);
   };
 
   const redresser = (trait: Point[]) => {
@@ -1108,6 +1147,10 @@ export function PageVue(p: Props) {
           <CoucheFond motif={fond} />
           <CoucheObjets objets={objetsAffiches} idMasque={edition?.texte.id ?? null}
             idEdition={maths?.objet.id ?? null} formesEditables={surFormes} largeurPage={page.largeurMm} hauteurPage={page.hauteurMm} onDeplace={finDeplacement} onTransforme={finTransformation} />
+          {p.outil === 'transformer' && enTransfo && (
+            <CoucheObjets opacite={0.45} objets={enTransfo.apercu ?? figureDe(objets, enTransfo.figure).map(o => ({ ...o, couleur: '#0f6e56' }))}
+              idMasque={null} idEdition={null} formesEditables={false} largeurPage={page.largeurMm} hauteurPage={page.hauteurMm} onDeplace={() => undefined} onTransforme={() => undefined} />
+          )}
           <Layer>
             {instrumentsAffiches.map(i => (
               <Group key={i.id} instrumentId={i.id}><InstrumentVue i={i} pxMm={p.pxMm} /></Group>
@@ -1185,6 +1228,17 @@ export function PageVue(p: Props) {
         return prop && (
           <BarreSuggestion titre={prop.titre} choix={prop.choix} refus={suggestion?.type === 'points' ? 'Non, garder les points' : 'Non, garder mon tracé'}
             onChoisir={c => { p.onCommit(c.appliquer(p.doc)); oublierSuggestion(); }} onRefuser={oublierSuggestion} />
+        );
+      })()}
+      {p.outil === 'transformer' && (() => {
+        const def = TRANSFORMATIONS.find(t => t.id === p.transformer.genre)!;
+        const apercu = enTransfo?.apercu;
+        const titre = apercu
+          ? sortDeLaPage(apercu, page.largeurMm, page.hauteurMm) ? 'Image montrée : une partie sort de la page.' : 'Image montrée en transparence : comparer.'
+          : enTransfo?.erreur ?? def.consignes[enTransfo ? Math.min(1 + enTransfo.points.length, def.consignes.length - 1) : 0];
+        return (
+          <BarreSuggestion titre={titre} choix={apercu ? [{ libelle: 'Garder sur la page', appliquer: d => apercu.reduce((acc, o) => ajouterObjet(acc, p.pageIndex, o), d) }] : []}
+            refus={apercu ? 'Effacer l’image' : 'Recommencer'} onChoisir={c => { p.onCommit(c.appliquer(p.doc)); setEnTransfo(null); }} onRefuser={() => setEnTransfo(null)} />
         );
       })()}
       {p.outil === 'construire' && enConstruction && (

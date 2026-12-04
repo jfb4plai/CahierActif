@@ -53,7 +53,7 @@ export function ColonneOutils(p: Props) {
           <h2 id={`groupe-${g.id}`} className="mb-1 text-base font-semibold text-[var(--text2)]">{g.titre}</h2>
           <div className="flex flex-col gap-1.5">
             {/* « Gomme fine » n'a pas de bouton : c'est un choix de la gomme, dans le bandeau du haut. */}
-            {g.outils.filter(o => o.id !== 'gomme-partielle').map(o => {
+            {g.outils.filter(o => o.id !== 'gomme-partielle' && !p.masques?.includes(o.id)).map(o => {
               const actif = o.id === 'gomme-objet' ? p.outil === 'gomme-objet' || p.outil === 'gomme-partielle' : p.outil === o.id;
               return (
                 <button key={o.id} type="button" className={(actif ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'} title={o.aide}

@@ -45,6 +45,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
   const [aimantation, setAimantation] = useState(initial?.aimantation ?? false);
 
   const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
+  const [transformations, setTransformations] = useState(initial?.transformations ?? false);
 
   return (
     <section className="plai-section mx-auto max-w-2xl p-4">
@@ -110,6 +111,15 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
           <span><strong>Proposer des figures</strong><span className="block text-[var(--text2)]">Rien n’est tracé sans toucher un bouton.</span></span>
         </label>
       </fieldset>
+
+      <fieldset className="plai-card mb-4 p-4">
+        <legend className="font-bold">Blocs de géométrie en plus (à partir de P3)</legend>
+        <p className="mb-2 text-[var(--text2)]">Cocher seulement ce que la matière du moment demande : les autres outils restent cachés.</p>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-2 h-5 w-5" checked={transformations} onChange={e => setTransformations(e.target.checked)} />
+          <span><strong>Transformations</strong><span className="block text-[var(--text2)]">Symétries orthogonale et centrale, translation, rotation, agrandissement et réduction.</span></span>
+        </label>
+      </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>
         <p className="mb-2 text-[var(--text2)]">Avec un code à 4 chiffres, l’élève ne peut plus ouvrir ces réglages ni supprimer un document ou un dossier, et une confirmation est demandée avant de quitter un document. Ce code évite les erreurs et les jeux ; il ne protège pas contre quelqu’un qui efface les données du site.</p>
@@ -135,7 +145,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, transformations })}>Valider</button>
       </div>
     </section>
   );
