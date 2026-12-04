@@ -30,10 +30,11 @@ export function DialogueOperation({ niveau, onValider, onAnnuler }: Props) {
   const [diviseur, setDiviseur] = useState(1);
   const [decimales, setDecimales] = useState(0);
   const [couleurs, setCouleurs] = useState(true);
+  const [libre, setLibre] = useState(false);
 
   const valider = () => {
     const lignes = operateur === '+' || operateur === '-' ? nombres + 1 : lignesCalcul;
-    onValider({ operateur, colonnes, lignes, virgule: decimales > 0 ? decimales : null, chiffresDiviseur: diviseur, couleurs });
+    onValider({ operateur, colonnes, lignes, virgule: decimales > 0 ? decimales : null, chiffresDiviseur: diviseur, couleurs, libre });
   };
 
   return (
@@ -76,6 +77,11 @@ export function DialogueOperation({ niveau, onValider, onAnnuler }: Props) {
           Colonnes colorées
         </label>
         <p className="mb-4 text-[var(--text2)]">Unités en bleu, dizaines en vert, centaines en rouge : aide à garder les chiffres alignés.</p>
+        <label className="mb-1 flex min-h-[44px] items-center gap-3">
+          <input type="checkbox" className="h-5 w-5" checked={libre} onChange={e => setLibre(e.target.checked)} />
+          Position libre
+        </label>
+        <p className="mb-4 text-[var(--text2)]">Chaque chiffre reste dans la case touchée et le curseur ne bouge pas : l’élève gère lui-même l’alignement. Non coché : la saisie est guidée.</p>
         <div className="flex gap-2">
           <button type="button" className="plai-btn min-h-[44px] !text-base" onClick={valider}>Poser l’opération</button>
           <button type="button" className="plai-btn min-h-[44px] !text-base" onClick={onAnnuler}>Annuler</button>

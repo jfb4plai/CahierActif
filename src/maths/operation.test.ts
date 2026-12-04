@@ -189,3 +189,20 @@ describe('aideSaisie', () => {
     expect(aideSaisie(d, cle('case', 0))).toContain('de gauche à droite');
   });
 });
+
+describe('position libre', () => {
+  const params = { operateur: '+' as const, colonnes: 3, lignes: 3, virgule: null, chiffresDiviseur: 1, couleurs: true };
+  const libre = creerOperation(0, 0, { ...params, libre: true }, '#000000');
+
+  it('ne déplace ni le curseur ni les chiffres', () => {
+    expect(directionSaisie(libre, 'case')).toBeNull();
+    expect(estLigneARecopier(libre, 0)).toBe(false);
+    expect(aideSaisie(libre, cle('case', 0))).toContain('Position libre');
+  });
+
+  it('la saisie guidée reste la valeur par défaut', () => {
+    const guidee = creerOperation(0, 0, params, '#000000');
+    expect(directionSaisie(guidee, 'case')).toBe('gauche');
+    expect(estLigneARecopier(guidee, 0)).toBe(true);
+  });
+});

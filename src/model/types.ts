@@ -50,6 +50,8 @@ export type OperationPosee = {
   diviseur: string[]; // ÷ seulement
   quotient: string[]; // ÷ seulement
   couleurs: boolean;
+  /** Position libre : chaque chiffre reste dans la case touchée, le curseur ne bouge pas. */
+  libre?: boolean;
   couleur: string;
 };
 

@@ -26,6 +26,7 @@ export type ParamsOperation = {
   virgule: number | null;
   chiffresDiviseur: number;
   couleurs: boolean;
+  libre?: boolean;
 };
 
 export function operateursPour(n: Niveau): Operateur[] {
@@ -52,6 +53,7 @@ export function creerOperation(x: number, y: number, p: ParamsOperation, couleur
     diviseur: div ? vides(p.chiffresDiviseur) : [],
     quotient: div ? vides(p.colonnes) : [],
     couleurs: p.couleurs,
+    ...(p.libre ? { libre: true } : {}),
     couleur,
   };
 }
@@ -184,7 +186,7 @@ export function cleDepart(o: OperationPosee): string {
 }
 
 export function directionSaisie(o: OperationPosee, zone: Zone): Direction | null {
-  if (zone === 'retenue') return null;
+  if (o.libre || zone === 'retenue') return null;
   if (zone === 'case' && o.operateur !== '÷') return 'gauche';
   return 'droite';
 }
@@ -197,7 +199,7 @@ export function libelleCellule(o: OperationPosee, zone: Zone, index: number): st
 
 /** Lignes au-dessus de la barre (hors division) : l'élève recopie un nombre, il ne calcule pas. */
 export function estLigneARecopier(o: OperationPosee, ligne: number): boolean {
-  return o.operateur !== '÷' && ligne < lignesAvantBarre(o);
+  return !o.libre && o.operateur !== '÷' && ligne < lignesAvantBarre(o);
 }
 
 function remplacerLigne(o: OperationPosee, ligne: number, chiffres: string[]): OperationPosee {
@@ -236,6 +238,7 @@ export function ligneSuivante(o: OperationPosee, k: string): string | null {
 /** Texte de la bulle : dans quel ordre les chiffres se posent à l'endroit où se trouve le curseur. */
 export function aideSaisie(o: OperationPosee, k: string): string {
   const { zone, index } = lireCle(k);
+  if (o.libre) return 'Position libre : touche une case, puis un chiffre. Le chiffre reste dans cette case et le curseur ne bouge pas.';
   if (zone === 'retenue') return 'Retenue : un seul chiffre. Le curseur reste dans la case.';
   if (zone === 'diviseur') return 'Diviseur : tape les chiffres de gauche à droite, comme tu lis le nombre.';
   if (zone === 'quotient') return 'Quotient : les chiffres se posent de gauche à droite.';
