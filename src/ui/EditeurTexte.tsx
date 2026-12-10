@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReglagePrediction } from '../lib/reglages';
 import { BarrePropositions } from '../predicteur/BarrePropositions';
 import { chargerPredicteur } from '../predicteur/chargement';
@@ -117,11 +117,13 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
     void chargerPredicteur().then(m => { if (ok) setMoteur(m); });
     return () => { ok = false; };
   }, [actif]);
+  // Le calcul (quelques dizaines de ms) passe en différé : la frappe ne doit jamais attendre les propositions.
+  const motTape = motAuCurseur(valeur, caret)?.mot ?? '';
+  const motDiffere = useDeferredValue(motTape);
   const propositions = useMemo(() => {
-    if (!prediction || !moteur) return [];
-    const m = motAuCurseur(valeur, caret);
-    return m ? moteur.predire({ motEnCours: m.mot }, optionsMoteur(prediction)).map(p => p.mot) : [];
-  }, [moteur, prediction, valeur, caret]);
+    if (!prediction || !moteur || !motDiffere) return [];
+    return moteur.predire({ motEnCours: motDiffere }, optionsMoteur(prediction)).map(p => p.mot);
+  }, [moteur, prediction, motDiffere]);
   // Après un changement de valeur par une proposition, le navigateur remet le curseur à la fin : on le replace.
   useLayoutEffect(() => {
     if (caretEnAttente.current !== null && ref.current) {

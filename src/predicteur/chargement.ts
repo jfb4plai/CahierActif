@@ -1,4 +1,4 @@
-import { construireLexique } from './moteur/lexique.ts';
+import { construireLexique, depuisCompact, type LigneCompacte } from './moteur/lexique.ts';
 import { creerPredicteur, type Predicteur } from './moteur/predire.ts';
 
 let promesse: Promise<Predicteur | null> | null = null;
@@ -12,9 +12,9 @@ export function chargerPredicteur(): Promise<Predicteur | null> {
     promesse = fetch(`${import.meta.env.BASE_URL}predicteur/lexique.json`)
       .then(r => {
         if (!r.ok) throw new Error(`lexique : ${r.status}`);
-        return r.json() as Promise<Array<[string, number]>>;
+        return r.json() as Promise<LigneCompacte[]>;
       })
-      .then(t => creerPredicteur({ lexique: construireLexique(t.map(([mot, freq]) => ({ mot, freq }))) }))
+      .then(t => creerPredicteur({ lexique: construireLexique(depuisCompact(t)) }))
       .catch(() => {
         promesse = null; // nouvel essai à la prochaine ouverture d'un texte
         return null;

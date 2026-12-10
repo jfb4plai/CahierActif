@@ -14,9 +14,10 @@
  *
  * `partiel` = true : la saisie est un mot en cours, sa fin est inconnue, donc
  * aucune règle de lettre finale muette n'est appliquée.
+ * `nasaleFinale` = false : un n ou m final après voyelle est prononcé ("scène") au lieu de nasaliser ("sien").
  */
 
-const VOYELLES = 'aeiouy';
+const VOYELLES = 'aeiouyE'; // E = é, è, ê, ë tapé avec son accent : toujours prononcé
 
 function estVoyelle(c: string | undefined): boolean {
   return c !== undefined && c !== '' && VOYELLES.includes(c);
@@ -26,14 +27,15 @@ function nettoyerPourCle(brut: string): string {
   return brut
     .toLowerCase()
     .replace(/ç/g, 's')
+    .replace(/[éèêë]/g, 'E')
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z]/g, '');
+    .replace(/[^a-zE]/g, '');
 }
 
-export function cleSonore(brut: string, partiel = false): string {
+export function cleSonore(brut: string, partiel = false, nasaleFinale = true): string {
   const w = nettoyerPourCle(brut);
   const n = w.length;
   let sortie = '';
@@ -45,7 +47,7 @@ export function cleSonore(brut: string, partiel = false): string {
     const c = w[debut + longueur];
     if (c !== 'n' && c !== 'm') return false;
     const suivant = w[debut + longueur + 1];
-    if (suivant === undefined) return true;
+    if (suivant === undefined) return nasaleFinale; // "sèn" : n final nasal ("sien") ou prononcé ("scène") ?
     if (suivant === c) return false;
     return !estVoyelle(suivant);
   };
@@ -56,6 +58,8 @@ export function cleSonore(brut: string, partiel = false): string {
     const s3 = w.substr(i, 3);
     const precedent = i > 0 ? w[i - 1] : '';
     const fin = (longueur: number): boolean => !partiel && i + longueur === n;
+
+    if (c === 'E') { sortie += 'E'; i += 1; continue; } // voyelle accentuée
 
     // --- groupes de voyelles ---
     if (s3 === 'eau') { sortie += 'o'; i += 3; continue; }
@@ -105,19 +109,19 @@ export function cleSonore(brut: string, partiel = false): string {
     if (s2 === 'gn') { sortie += 'N'; i += 2; continue; }
     if (s2 === 'qu') { sortie += 'k'; i += 2; continue; }
     if (s2 === 'ck') { sortie += 'k'; i += 2; continue; }
-    if (s2 === 'gu' && 'eiy'.includes(w[i + 2] ?? '#')) { sortie += 'g'; i += 2; continue; }
+    if (s2 === 'gu' && 'eiyE'.includes(w[i + 2] ?? '#')) { sortie += 'g'; i += 2; continue; }
     if (s3 === 'ill' && i > 0 && !'vm'.includes(precedent)) { sortie += 'j'; i += 3; continue; }
     if (s3 === 'tio' && w[i + 3] === 'n') { sortie += 's'; i += 1; continue; } // -tion
     if (s2 === 'cc') {
-      if ('eiy'.includes(w[i + 2] ?? '#')) { sortie += 'ks'; } else { sortie += 'k'; }
+      if ('eiyE'.includes(w[i + 2] ?? '#')) { sortie += 'ks'; } else { sortie += 'k'; }
       i += 2; continue;
     }
-    if (s2 === 'sc' && 'eiy'.includes(w[i + 2] ?? '#')) { sortie += 's'; i += 2; continue; }
+    if (s2 === 'sc' && 'eiyE'.includes(w[i + 2] ?? '#')) { sortie += 's'; i += 2; continue; }
     if (s2 === 'ss') { sortie += 's'; i += 2; continue; }
 
-    if (c === 'c') { sortie += 'eiy'.includes(w[i + 1] ?? '#') ? 's' : 'k'; i += 1; continue; }
+    if (c === 'c') { sortie += 'eiyE'.includes(w[i + 1] ?? '#') ? 's' : 'k'; i += 1; continue; }
     if (c === 'g') {
-      if ('eiy'.includes(w[i + 1] ?? '#')) {
+      if ('eiyE'.includes(w[i + 1] ?? '#')) {
         sortie += 'Z';
         i += ('aou'.includes(w[i + 2] ?? '#') && w[i + 1] === 'e') ? 2 : 1; // "mangeons" : e muet
       } else { sortie += 'g'; i += 1; }
@@ -145,5 +149,31 @@ export function cleSonore(brut: string, partiel = false): string {
     sortie += c; // b d f l m n p t v w z
     i += 1;
   }
+  return glisser(sortie);
+}
+
+/** i, ou, u devant une autre voyelle se prononcent comme des glissantes (piano, jouer, tuer), comme dans ManuLemme. */
+function glisser(cle: string): string {
+  return cle.replace(/i(?=[aEeoøu@5§])/g, 'j').replace(/u(?=[aEeoø@5§i])/g, 'w').replace(/y(?=[aEeoø@5§u])/g, '8');
+}
+
+/** Codes de ManuLemme / Lexique (un caractère par phonème) ramenés à l'alphabet de la clé sonore. */
+const CODES_PHONO: Record<string, string> = { e: 'E', E: 'E', O: 'o', '2': 'ø', '9': 'ø', '1': '5', G: 'N' };
+
+/** Convertit une transcription ManuLemme/Lexique en clé sonore (schwa et e/è fusionnés, e muet supprimé). */
+export function reduirePhono(phono: string): string {
+  let sortie = '';
+  for (const c of phono) {
+    if (c === '#' || c === '°' || c === '%' || c === '-' || c === ' ') continue;
+    sortie += CODES_PHONO[c] ?? c;
+  }
   return sortie;
+}
+
+/** Paires de sons que l'oreille (et une langue d'origine) confond facilement : une erreur dessus coûte moitié moins. */
+const PAIRES_PROCHES = new Set(['pb', 'td', 'kg', 'fv', 'sz', 'SZ', '@5', '@§', '5§', 'ij', 'yu']);
+
+/** Coût d'une substitution entre deux sons différents : 0,5 si proches, 1 sinon. */
+export function coutSubstitutionPhonetique(x: string, y: string): number {
+  return PAIRES_PROCHES.has(x + y) || PAIRES_PROCHES.has(y + x) ? 0.5 : 1;
 }

@@ -2,6 +2,7 @@
 // Modifier la source puis relancer : node scripts/synchroniser-cahieractif.mjs
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import { construireLexique } from './lexique.ts';
 import { creerPredicteur } from './predire.ts';
 import { decouper } from './normaliser.ts';
 import { lexiqueTest } from './fixtures.ts';
@@ -88,7 +89,8 @@ test('vocabulaire de l\'enseignant prioritaire', () => {
   const r = avec.predire({ motEnCours: 'photo' });
   assert.equal(r[0].mot, 'photosynthèse');
   assert.equal(r[0].origine, 'enseignant');
-  assert.equal(mots(r).includes('photo'), false, 'le mot déjà tapé n\'est pas reproposé');
+  assert.equal(mots(r).includes('photo'), true, 'le mot déjà écrit en entier reste proposé');
+  assert.notEqual(r[0].mot, 'photo', 'mais jamais en première place');
   assert.equal(mots(avec.predire({ motEnCours: 'ipotenuz' }))[0], 'hypoténuse');
 });
 
@@ -112,4 +114,35 @@ test('trop court : rien', () => {
 test('découpage du texte', () => {
   assert.deepEqual(decouper('Le chat mang'), { motEnCours: 'mang', motsPrecedents: ['Le', 'chat'] });
   assert.deepEqual(decouper('Le chat '), { motEnCours: '', motsPrecedents: ['Le', 'chat'] });
+});
+
+// Cas signalés à l'usage (ManuLemme + VOB : voir scripts/cas-signales.test.ts pour la version sur le vrai lexique)
+test('mot complet tapé : homophone court et mot lui-même proposés', () => {
+  const lex = construireLexique([
+    { mot: 'scie', freq: 11, phono: 'si', niveauVob: 6 },
+    { mot: 'sien', freq: 14, phono: 'sj5', niveauVob: 4 },
+    { mot: 'science', freq: 11, phono: 'sj@s', niveauVob: 6 },
+    { mot: 'scène', freq: 120, phono: 'sEn', niveauVob: 6 },
+    { mot: 'chrétien', freq: 0.2, phono: 'kRetj5' },
+    { mot: 'ciel', freq: 90, phono: 'sjEl' },
+  ]);
+  const p = creerPredicteur({ lexique: lex });
+  assert.equal(mots(p.predire({ motEnCours: 'sie' }, { max: 5 })).includes('scie'), true, 'sie -> scie');
+  const sien = mots(p.predire({ motEnCours: 'sien' }, { max: 5 }));
+  assert.equal(sien.includes('science') && sien.includes('sien'), true, 'sien -> science, sien');
+  assert.equal(mots(p.predire({ motEnCours: 'sèn' }, { max: 5 })).includes('scène'), true, 'sèn -> scène');
+  assert.equal(mots(p.predire({ motEnCours: 'crétien' }, { max: 5 })).includes('chrétien'), true, 'crétien -> chrétien');
+});
+
+test('un mot qui se prononce exactement comme la saisie passe devant les débuts de mots fréquents', () => {
+  const lex = construireLexique([
+    { mot: 'mauve', freq: 5, phono: 'mOv' },
+    { mot: 'mouvement', freq: 200, phono: 'muvm@' },
+    { mot: 'modèle', freq: 300, phono: 'mOdEl' },
+    { mot: 'moment', freq: 900, phono: 'mom@' },
+    { mot: 'monnaie', freq: 400, phono: 'mOnE' },
+    { mot: 'moquer', freq: 100, phono: 'mOke' },
+  ]);
+  const r = mots(creerPredicteur({ lexique: lex }).predire({ motEnCours: 'move' }, { max: 3 }));
+  assert.equal(r.includes('mauve'), true);
 });
