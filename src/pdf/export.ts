@@ -8,7 +8,7 @@ import { epaisseurSouligne, interligneDe, mettreEnPage } from '../model/texte';
 import { motifFond } from '../model/fonds';
 import type { CahierDoc, Objet, Page } from '../model/types';
 import { K, X, Y, couleur, encodable, origine } from './origine';
-import { dessinerExpression, dessinerFraction, dessinerOperation, dessinerRepere, type RendreExpression } from './exportMaths';
+import { dessinerExpression, dessinerFraction, dessinerOperation, dessinerRepere, dessinerTableau, type RendreExpression } from './exportMaths';
 
 export type OptionsExport = { rendreExpression?: RendreExpression };
 
@@ -97,6 +97,7 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras
   if (o.type === 'operation') return dessinerOperation(p, r0, o, font);
   if (o.type === 'fraction') return dessinerFraction(p, r0, o, font);
   if (o.type === 'repere') return dessinerRepere(p, r0, o, font);
+  if (o.type === 'tableau') return dessinerTableau(p, r0, o, font);
   if (o.type === 'expression') return; // asynchrone : traité dans exporterPdf
   if (!o.texte.trim()) return;
   // Mêmes lignes qu'à l'écran (mettreEnPage), mesurées avec la police du PDF (Helvetica = les mêmes largeurs qu'Arial).

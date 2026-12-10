@@ -4,8 +4,9 @@ import type Konva from 'konva';
 import { couleurColonne, geometrieOperation, valeurCellule } from '../../maths/operation';
 import { geometrieFraction } from '../../maths/fraction';
 import { MARGE_MM, axesAvecFleches, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../../maths/repere';
+import { geometrieTableau, indiceCase, taillePolice } from '../../maths/tableau';
 import { ptVersMm } from '../../lib/units';
-import type { Expression, Fraction, ObjetMaths, OperationPosee, Repere } from '../../model/types';
+import type { Expression, Fraction, ObjetMaths, OperationPosee, Repere, Tableau } from '../../model/types';
 
 type Commun = { draggable: boolean; onDragEnd: (node: Konva.Node) => void };
 const GRILLE = '#9cc2de';
@@ -105,6 +106,30 @@ function FormeRepere({ o, ...g0 }: Commun & { o: Repere }) {
   );
 }
 
+function FormeTableau({ o, sansTexte, ...g0 }: Commun & { o: Tableau; sansTexte: boolean }) {
+  const g = geometrieTableau(o);
+  const t = taillePolice(o);
+  return (
+    <Group x={o.x} y={o.y} draggable={g0.draggable} onDragEnd={e => g0.onDragEnd(e.target)}>
+      <Rect width={g.largeur} height={g.hauteur} fill="rgba(0,0,0,0)" />
+      {Array.from({ length: o.lignes * o.colonnes }, (_, i) => {
+        const l = Math.floor(i / o.colonnes);
+        const c = i % o.colonnes;
+        const v = o.cases[indiceCase(o, l, c)];
+        return (
+          <Group key={i}>
+            <Rect x={c * o.largeurCol} y={l * o.hauteurLigne} width={o.largeurCol} height={o.hauteurLigne} stroke={o.couleur} strokeWidth={0.4} />
+            {!sansTexte && v && (
+              <Text x={c * o.largeurCol + 0.8} y={l * o.hauteurLigne} width={o.largeurCol - 1.6} height={o.hauteurLigne} text={v} align="center"
+                verticalAlign="middle" wrap="none" ellipsis fontFamily="Arial" fontSize={t} fill={o.couleur} />
+            )}
+          </Group>
+        );
+      })}
+    </Group>
+  );
+}
+
 function FormeExpression({ o, ...g0 }: Commun & { o: Expression }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
@@ -131,6 +156,7 @@ type Props = Commun & { o: ObjetMaths; enEdition: boolean };
 export function FormeMaths({ o, enEdition, ...commun }: Props) {
   if (o.type === 'operation') return <FormeOperation o={o} sansChiffres={enEdition} {...commun} />;
   if (o.type === 'repere') return <FormeRepere o={o} {...commun} />;
+  if (o.type === 'tableau') return <FormeTableau o={o} sansTexte={enEdition} {...commun} />;
   if (enEdition) return null;
   if (o.type === 'fraction') return <FormeFraction o={o} {...commun} />;
   return <FormeExpression o={o} {...commun} />;

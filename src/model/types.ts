@@ -99,7 +99,25 @@ export type Repere = {
   couleur: string;
 };
 
-export type ObjetMaths = OperationPosee | Fraction | Expression | Repere;
+/**
+ * Tableau : grille de cases de texte (lignes × colonnes, ligne par ligne). Toutes les colonnes ont la même largeur
+ * et toutes les lignes la même hauteur (mm) ; on ajoute ou retire des lignes et des colonnes après coup.
+ */
+export type Tableau = {
+  id: string;
+  type: 'tableau';
+  x: number; // coin haut-gauche, mm
+  y: number;
+  lignes: number;
+  colonnes: number;
+  cases: string[]; // lignes × colonnes, ligne par ligne
+  largeurCol: number; // mm
+  hauteurLigne: number; // mm
+  taillePt: number;
+  couleur: string;
+};
+
+export type ObjetMaths = OperationPosee | Fraction | Expression | Repere | Tableau;
 
 /** Identifiants du catalogue de formes (voir model/formes.ts : ajouter une forme = ajouter une entrée). */
 export type TypeForme = 'ligne' | 'rond' | 'carre' | 'rectangle' | 'triangle' | 'fleche-gauche' | 'fleche-droite';

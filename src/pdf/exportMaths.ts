@@ -3,8 +3,9 @@ import { rgb } from 'pdf-lib';
 import { couleurColonne, geometrieOperation, valeurCellule } from '../maths/operation';
 import { geometrieFraction } from '../maths/fraction';
 import { MARGE_MM, axesAvecFleches, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../maths/repere';
+import { geometrieTableau, indiceCase, taillePolice } from '../maths/tableau';
 import { hexVersRgb01 } from '../lib/couleurs';
-import type { Expression, Fraction, OperationPosee, Repere } from '../model/types';
+import type { Expression, Fraction, OperationPosee, Repere, Tableau } from '../model/types';
 import { K, X, Y, couleur, encodable, type Origine } from './origine';
 
 export type RendreExpression = (o: Expression) => Promise<Uint8Array>;
@@ -48,6 +49,24 @@ export function dessinerFraction(p: PDFPage, r: Origine, f: Fraction, font: PDFF
   texteCentre(p, font, f.numerateur, cx, Y(r, f.y + g.numerateur.y + g.numerateur.h / 2), f.taillePt, f.couleur);
   ligne(p, r, f.x + 0.5, f.y + g.barreY, f.x + g.largeur - 0.5, f.y + g.barreY, 0.4, couleur(f.couleur));
   texteCentre(p, font, f.denominateur, cx, Y(r, f.y + g.denominateur.y + g.denominateur.h / 2), f.taillePt, f.couleur);
+}
+
+export function dessinerTableau(p: PDFPage, r: Origine, o: Tableau, font: PDFFont) {
+  const g = geometrieTableau(o);
+  const trait = couleur(o.couleur);
+  for (let l = 0; l <= o.lignes; l++) ligne(p, r, o.x, o.y + l * o.hauteurLigne, o.x + g.largeur, o.y + l * o.hauteurLigne, 0.4, trait);
+  for (let c = 0; c <= o.colonnes; c++) ligne(p, r, o.x + c * o.largeurCol, o.y, o.x + c * o.largeurCol, o.y + g.hauteur, 0.4, trait);
+  const taille = taillePolice(o) / 0.3528; // mm → pt
+  for (let l = 0; l < o.lignes; l++) {
+    for (let c = 0; c < o.colonnes; c++) {
+      let v = encodable(font, o.cases[indiceCase(o, l, c)] ?? '');
+      if (!v.trim()) continue;
+      // Texte trop long pour la case : coupé (comme l'ellipse à l'écran).
+      const max = (o.largeurCol - 1.6) * K;
+      while (v.length > 1 && font.widthOfTextAtSize(v, taille) > max) v = v.slice(0, -1);
+      texteCentre(p, font, v, X(r, o.x + (c + 0.5) * o.largeurCol), Y(r, o.y + (l + 0.5) * o.hauteurLigne), taille, o.couleur);
+    }
+  }
 }
 
 export function dessinerRepere(p: PDFPage, r: Origine, o: Repere, font: PDFFont) {

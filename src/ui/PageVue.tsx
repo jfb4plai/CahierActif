@@ -43,6 +43,8 @@ import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
 import { DialogueOperation } from './maths/DialogueOperation';
 import { DialogueRepere } from './maths/DialogueRepere';
+import { DialogueTableau } from './maths/DialogueTableau';
+import { creerTableau } from '../maths/tableau';
 import { EditionMaths } from './maths/EditionMaths';
 import { FormeMaths } from './maths/Formes';
 import { AngleVue } from './AngleVue';
@@ -236,7 +238,7 @@ export function PageVue(p: Props) {
   const objetSaisiRef = useRef<ObjetSaisi | null>(null);
   const [maths, setMaths] = useState<EnEditionMaths | null>(null);
   const mathsRef = useRef<EnEditionMaths | null>(null); // même rôle que editionRef
-  const [dialogue, setDialogue] = useState<{ type: 'operation' | 'repere'; x: number; y: number } | null>(null);
+  const [dialogue, setDialogue] = useState<{ type: 'operation' | 'repere' | 'tableau'; x: number; y: number } | null>(null);
   // Instruments : déplacement et rotation suivent le pointeur sans repasser par l'éditeur à chaque mouvement ; validés au relâchement.
   type PriseInstrument = {
     mode: 'deplacer' | 'pivoter' | 'tracer' | 'arc';
@@ -966,7 +968,7 @@ export function PageVue(p: Props) {
       // Le point touché est le bas de la première ligne : le texte s'écrit juste au-dessus des pointillés.
       const y = Math.max(0, q.y - ptVersMm(p.taillePtTexte) * 1.5);
       ouvrirEdition({ texte: { id: nouvelId(), type: 'texte', x, y, largeur, texte: '', taillePt: p.taillePtTexte, couleur: p.couleur, ...p.miseEnFormeTexte }, nouveau: true });
-    } else if (type === 'operation' || type === 'repere') {
+    } else if (type === 'operation' || type === 'repere' || type === 'tableau') {
       setDialogue({ type, x: q.x, y: q.y });
     } else if (type === 'fraction') {
       ouvrirMaths({ objet: creerFraction(q.x, q.y, p.couleur), nouveau: true });
@@ -1257,7 +1259,7 @@ export function PageVue(p: Props) {
       {p.cacheLigne && <CacheLigneVue pxMm={p.pxMm} y={p.cacheLigne.y} lignes={p.cacheLigne.lignes} hauteurPageMm={page.hauteurMm} onFin={p.onCacheLigne} />}
       {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} pdf={p.pdf} pdfPage={page.origine ?? p.pageIndex} contenu={objetsAffiches} onFin={p.onLoupe} />}
       {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} />}
-      {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} onChange={majMaths} onFin={finMaths} />}
+      {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} largeurPage={page.largeurMm} onChange={majMaths} onFin={finMaths} />}
       {(() => {
         const prop = suggestion && p.outil === 'figure' ? choixPour(p.doc, p.pageIndex, suggestion, { couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }) : null;
         return prop && (
@@ -1286,6 +1288,17 @@ export function PageVue(p: Props) {
           onValider={(params: ParamsOperation) => {
             setDialogue(null);
             ouvrirMaths({ objet: creerOperation(dialogue.x, dialogue.y, params, p.couleur), nouveau: true });
+          }}
+        />
+      )}
+      {dialogue?.type === 'tableau' && (
+        <DialogueTableau
+          onAnnuler={() => setDialogue(null)}
+          onValider={params => {
+            setDialogue(null);
+            // Posé dans la page : décalé vers la gauche et vers le haut si le tableau dépasserait.
+            const x = Math.max(0, Math.min(dialogue.x, page.largeurMm - 5 - 12 * params.colonnes));
+            ouvrirMaths({ objet: creerTableau(x, dialogue.y, params, p.couleur, page.largeurMm), nouveau: true });
           }}
         />
       )}

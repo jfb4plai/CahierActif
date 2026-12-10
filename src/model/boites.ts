@@ -2,6 +2,7 @@ import { boiteForme } from './formes';
 import { geometrieFraction } from '../maths/fraction';
 import { geometrieOperation } from '../maths/operation';
 import { geometrieRepere } from '../maths/repere';
+import { geometrieTableau } from '../maths/tableau';
 import { mesureApprochee, mettreEnPage } from './texte';
 import type { Objet, Texte, Trait } from './types';
 
@@ -29,6 +30,10 @@ export function boiteObjet(o: ObjetBoite): Boite {
       return { x: o.x, y: o.y, largeur: Math.max(5, o.largeurMm), hauteur: Math.max(5, o.hauteurMm) };
     case 'repere': {
       const g = geometrieRepere(o);
+      return { x: o.x, y: o.y, largeur: g.largeur, hauteur: g.hauteur };
+    }
+    case 'tableau': {
+      const g = geometrieTableau(o);
       return { x: o.x, y: o.y, largeur: g.largeur, hauteur: g.hauteur };
     }
     case 'point':

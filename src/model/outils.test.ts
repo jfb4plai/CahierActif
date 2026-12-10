@@ -25,7 +25,7 @@ describe('outils', () => {
     }
   });
   it('OUTIL_TYPE relie les outils de création à leur type d’objet', () => {
-    expect(OUTIL_TYPE).toEqual({ texte: 'texte', operation: 'operation', fraction: 'fraction', expression: 'expression', repere: 'repere' });
+    expect(OUTIL_TYPE).toEqual({ texte: 'texte', operation: 'operation', fraction: 'fraction', expression: 'expression', repere: 'repere', tableau: 'tableau' });
   });
   it('colonne : outils regroupés dans l’ordre, sans groupe vide, aucun outil oublié', () => {
     const g = groupesPour('p3p6');

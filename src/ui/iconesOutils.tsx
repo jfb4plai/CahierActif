@@ -29,6 +29,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   operation: <><path d="M12 4v8M8 8h8" /><path d="M8 17h8" /></>,
   fraction: <><path d="M10 6h4" /><path d="M5 12h14" /><path d="M10 18h4" /></>,
   expression: <><path d="M4 13l3 4 5-12h8" /></>,
+  tableau: <><rect x="4" y="5" width="16" height="14" rx="1" /><path d="M4 10h16M4 15h16M10 5v14M15 5v14" /></>,
   repere: <><path d="M5 4v16h15" /><path d="M5 20l7-9 3 3 5-7" /></>,
 };
 
