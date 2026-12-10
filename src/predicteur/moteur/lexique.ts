@@ -13,6 +13,12 @@ export interface EntreeBrute {
   niveauVob?: number;
   /** Forme conjuguée ou accordée d'un mot du lexique de base (Lexique 4.15) : cherchée plus économiquement. */
   flechie?: boolean;
+  /** Autres prononciations du même mot écrit (« est » : verbe et point cardinal). Sert aux homophones. */
+  phonosSupp?: string[];
+  /** Fréquence dans Lexique 4.15, même échelle pour tous les mots : sert à comparer des homophones. */
+  freqLex?: number;
+  /** Ligne qui complète un mot déjà présent (prononciation, fréquence) sans en créer un. */
+  complement?: boolean;
 }
 
 export interface Entree {
@@ -23,6 +29,9 @@ export interface Entree {
   ortho: string;
   /** Clés sonores du mot complet : la prononciation connue (si fournie) et celle déduite de l'écriture. */
   cles: string[];
+  /** Prononciations fournies par ManuLemme/Lexique (et non déduites des règles), réduites en clés sonores. */
+  clesReelles?: string[];
+  freqLex?: number;
   niveauVob?: number;
   flechie?: boolean;
 }
@@ -31,46 +40,73 @@ export interface Lexique {
   entrees: Entree[];
 }
 
-export function creerEntree(mot: string, freq: number, phono?: string, niveauVob?: number, flechie?: boolean): Entree {
+export function creerEntree(mot: string, freq: number, phono?: string, niveauVob?: number, flechie?: boolean, phonosSupp: readonly string[] = [], freqLex?: number): Entree {
   const m = mot.trim().toLowerCase();
   const cleEcriture = cleSonore(m, false);
-  const cles = [cleEcriture];
-  if (phono) {
-    const clePhono = reduirePhono(phono);
-    if (clePhono && clePhono !== cleEcriture) cles.unshift(clePhono);
-  }
-  return { mot: m, freq, ortho: sansAccents(m), cles, ...(niveauVob ? { niveauVob } : {}), ...(flechie ? { flechie } : {}) };
+  const reelles = [...new Set([phono, ...phonosSupp].filter((x): x is string => !!x).map(reduirePhono).filter(Boolean))];
+  const cles = [...new Set([...reelles, cleEcriture])];
+  return {
+    mot: m,
+    freq,
+    ortho: sansAccents(m),
+    cles,
+    ...(reelles.length ? { clesReelles: reelles } : {}),
+    ...(freqLex ? { freqLex } : {}),
+    ...(niveauVob ? { niveauVob } : {}),
+    ...(flechie ? { flechie } : {}),
+  };
 }
 
-/** Fusionne les doublons (plus forte fréquence, première prononciation, plus bas niveau VOB) et calcule les clés. */
+/** Fusionne les doublons (plus forte fréquence, prononciations, plus bas niveau VOB) et calcule les clés. */
 export function construireLexique(brut: readonly EntreeBrute[]): Lexique {
   const fusion = new Map<string, EntreeBrute>();
+  const ajouterPhono = (e: EntreeBrute, p?: string): void => {
+    if (!p || p === e.phono || e.phonosSupp?.includes(p)) return;
+    if (!e.phono) e.phono = p;
+    else (e.phonosSupp ??= []).push(p);
+  };
   for (const b of brut) {
+    if (b.complement) continue;
     const m = b.mot.trim().toLowerCase();
     if (!m) continue;
     const e = fusion.get(m);
     if (!e) {
-      fusion.set(m, { ...b, mot: m });
+      fusion.set(m, { ...b, mot: m, phonosSupp: [...(b.phonosSupp ?? [])] });
       continue;
     }
     if (b.freq > e.freq) e.freq = b.freq;
-    if (!e.phono && b.phono) e.phono = b.phono;
+    ajouterPhono(e, b.phono);
     if (e.flechie && !b.flechie) e.flechie = false; // le mot figure aussi au lexique de base
     if (b.niveauVob && (!e.niveauVob || b.niveauVob < e.niveauVob)) e.niveauVob = b.niveauVob;
+    if (b.freqLex && !e.freqLex) e.freqLex = b.freqLex;
   }
-  return { entrees: [...fusion.values()].map((b) => creerEntree(b.mot, b.freq, b.phono, b.niveauVob, b.flechie)) };
+  for (const b of brut) {
+    if (!b.complement) continue;
+    const e = fusion.get(b.mot.trim().toLowerCase());
+    if (!e) continue;
+    ajouterPhono(e, b.phono);
+    for (const p of b.phonosSupp ?? []) ajouterPhono(e, p);
+    if (b.freqLex && !e.freqLex) e.freqLex = b.freqLex;
+  }
+  return { entrees: [...fusion.values()].map((b) => creerEntree(b.mot, b.freq, b.phono, b.niveauVob, b.flechie, b.phonosSupp, b.freqLex)) };
 }
 
-/** Format compact du fichier de lexique : [mot, fréquence, prononciation ('' si inconnue), niveau VOB (0 si absent)]. */
-export type LigneCompacte = [string, number, string, number, number?];
+/**
+ * Format compact : [mot, fréquence, prononciation ('' si inconnue), niveau VOB (0 si absent), type, fréquence Lexique].
+ * type : 0 ou absent = mot du lexique de base ; 1 = forme conjuguée ou accordée ;
+ * 2 = autre prononciation d'un mot déjà présent ; 3 = fréquence Lexique d'un mot déjà présent.
+ */
+export type LigneCompacte = [string, number, string, number, number?, number?];
 
 export function depuisCompact(lignes: readonly LigneCompacte[]): EntreeBrute[] {
-  return lignes.map(([mot, freq, phono, vob, flechie]) => ({
+  return lignes.map(([mot, freq, phono, vob, type, freqLex]) => ({
     mot,
     freq,
     ...(phono ? { phono } : {}),
     ...(vob ? { niveauVob: vob } : {}),
-    ...(flechie ? { flechie: true } : {}),
+    ...(type === 1 ? { flechie: true } : {}),
+    ...(type === 2 || type === 3 ? { complement: true } : {}),
+    ...(freqLex ? { freqLex } : {}),
   }));
 }
 

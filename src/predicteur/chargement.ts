@@ -1,13 +1,17 @@
 import { construireLexique, depuisCompact, type LigneCompacte } from './moteur/lexique.ts';
 import { creerPredicteur, type Predicteur } from './moteur/predire.ts';
+import { creerRelecteur, type Relecteur } from './moteur/relire.ts';
 
-let promesse: Promise<Predicteur | null> | null = null;
+/** Prédiction pendant la frappe + relecture des homophones, sur le même lexique. */
+export type Moteur = Predicteur & { relecteur: Relecteur };
+
+let promesse: Promise<Moteur | null> | null = null;
 
 /**
  * Charge le lexique une seule fois (fichier local, mis en cache pour le hors ligne).
  * Renvoie null si le chargement échoue : l'écriture continue sans propositions.
  */
-export function chargerPredicteur(): Promise<Predicteur | null> {
+export function chargerPredicteur(): Promise<Moteur | null> {
   if (!promesse) {
     const lire = (nom: string) =>
       fetch(`${import.meta.env.BASE_URL}predicteur/${nom}`).then(r => {
@@ -17,7 +21,10 @@ export function chargerPredicteur(): Promise<Predicteur | null> {
     // formes conjuguées/accordées : facultatives (absentes de certains déploiements), jamais bloquantes
     const flechies = lire('flechies.json').catch(() => [] as LigneCompacte[]);
     promesse = Promise.all([lire('lexique.json'), flechies])
-      .then(([base, formes]) => creerPredicteur({ lexique: construireLexique(depuisCompact([...base, ...formes])) }))
+      .then(([base, formes]) => {
+        const lexique = construireLexique(depuisCompact([...base, ...formes]));
+        return { ...creerPredicteur({ lexique }), relecteur: creerRelecteur(lexique) };
+      })
       .catch(() => {
         promesse = null; // nouvel essai à la prochaine ouverture d'un texte
         return null;

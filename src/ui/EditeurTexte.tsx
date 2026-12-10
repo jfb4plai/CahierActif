@@ -3,7 +3,8 @@ import type { ReglagePrediction } from '../lib/reglages';
 import { BarrePropositions } from '../predicteur/BarrePropositions';
 import { chargerPredicteur } from '../predicteur/chargement';
 import { appliquerProposition, motAuCurseur } from '../predicteur/insertion';
-import type { Predicteur } from '../predicteur/moteur/predire.ts';
+import type { Moteur } from '../predicteur/chargement';
+import type { MotAVerifier } from '../predicteur/moteur/relire.ts';
 import { optionsMoteur } from '../predicteur/options';
 import { ptVersMm } from '../lib/units';
 import { alignementDe, interligneDe, RETRAIT_MM } from '../model/texte';
@@ -180,7 +181,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
   // --- Prédiction de mots : le moteur propose, l'élève choisit (rien n'est écrit sans son geste) ---
   const [valeur, setValeur] = useState(texte.texte);
   const [caret, setCaret] = useState(texte.texte.length);
-  const [moteur, setMoteur] = useState<Predicteur | null>(null);
+  const [moteur, setMoteur] = useState<Moteur | null>(null);
   const actif = prediction !== undefined;
   useEffect(() => {
     if (!actif) return;
@@ -205,6 +206,50 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
     document.addEventListener('selectionchange', majCaret);
     return () => document.removeEventListener('selectionchange', majCaret);
   }, [actif]);
+  // --- Relecture : l'élève parcourt les mots qui se prononcent comme un autre, et décide mot par mot ---
+  const [relecture, setRelecture] = useState<{ texte: string; liste: MotAVerifier[]; i: number } | null>(null);
+  const [infoRelecture, setInfoRelecture] = useState<string | null>(null);
+  // Pas de relecture en examen si la prononciation est coupée : ce serait l'aide que l'examen retire.
+  const relecturePermise = !!moteur && !!prediction && !(prediction.examen && prediction.coupePhonetique);
+  const montrerMot = (m: MotAVerifier) => {
+    const el = ref.current;
+    if (el) { el.focus(); poserSelection(el, m.debut, m.fin); }
+  };
+  const lancerRelecture = () => {
+    const el = ref.current;
+    if (!el || !moteur) return;
+    const t = lireChamp(el, blocRef.current).texte;
+    const liste = moteur.relecteur.relire(t);
+    if (liste.length === 0) { setInfoRelecture('Aucun mot à vérifier.'); setTimeout(() => setInfoRelecture(null), 4000); return; }
+    setRelecture({ texte: t, liste, i: 0 });
+    montrerMot(liste[0]);
+  };
+  const allerA = (i: number) => {
+    if (!relecture) return;
+    if (i >= relecture.liste.length) { setRelecture(null); ref.current?.focus(); return; }
+    setRelecture({ ...relecture, i });
+    montrerMot(relecture.liste[i]);
+  };
+  const remplacerEnRelecture = (alt: string) => {
+    const el = ref.current;
+    if (!el || !relecture) return;
+    const m = relecture.liste[relecture.i];
+    const cur = lireChamp(el, blocRef.current);
+    const res = inserer(cur, blocRef.current, m.debut, m.fin, alt);
+    changer(res.contenu);
+    reecrire(res.contenu, res.curseur);
+    // Les positions changent : on relit le nouveau texte et on reprend après le mot remplacé.
+    const liste = moteur?.relecteur.relire(res.contenu.texte) ?? [];
+    const suite = liste.findIndex(x => x.debut >= m.debut + alt.length);
+    if (suite < 0) { setRelecture(null); el.focus(); return; }
+    setRelecture({ texte: res.contenu.texte, liste, i: suite });
+    montrerMot(liste[suite]);
+  };
+  // Si l'élève tape pendant la relecture, les positions ne sont plus valables : la relecture se ferme.
+  useEffect(() => {
+    if (relecture && valeur !== relecture.texte) setRelecture(null);
+  }, [valeur, relecture]);
+
   const choisir = (mot: string) => {
     const el = ref.current;
     if (!el) return;
@@ -305,7 +350,18 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
         zIndex: 10,
       }}
     />
-    <BarrePropositions propositions={propositions} examen={prediction?.examen === true} onChoisir={choisir} />
+    <BarrePropositions
+      propositions={propositions}
+      examen={prediction?.examen === true}
+      onChoisir={choisir}
+      onRelire={relecturePermise && valeur.trim() ? lancerRelecture : undefined}
+      info={infoRelecture}
+      relecture={relecture ? { indice: relecture.i, total: relecture.liste.length, mot: relecture.liste[relecture.i].mot, alternatives: relecture.liste[relecture.i].alternatives } : null}
+      onRelectureChoisir={remplacerEnRelecture}
+      onRelectureSuivant={() => allerA((relecture?.i ?? 0) + 1)}
+      onRelecturePrecedent={() => allerA(Math.max(0, (relecture?.i ?? 0) - 1))}
+      onRelectureFermer={() => { setRelecture(null); ref.current?.focus(); }}
+    />
     </>
   );
 }
