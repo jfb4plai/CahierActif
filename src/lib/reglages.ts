@@ -52,8 +52,15 @@ export function stockageLocal(): Storage | null {
 export function lireReglages(s: Storage | null = stockageLocal()): Reglages | null {
   try {
     const brut = s?.getItem(CLE);
-    if (!brut) return null;
-    const r = JSON.parse(brut);
+    return brut ? reglagesDepuis(JSON.parse(brut)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Réglages tirés d'une valeur lue (stockage, fichier) : null si elle ne ressemble pas à des réglages. */
+export function reglagesDepuis(r: any): Reglages | null {
+  try {
     if (!NIVEAUX.includes(r?.niveau) || !MODES.includes(r?.modeEntree)) return null;
     // Réglages enregistrés avant l'existence de la colonne : à gauche par défaut.
     return { niveau: r.niveau, modeEntree: r.modeEntree, colonne: r.colonne === 'droite' ? 'droite' : 'gauche',

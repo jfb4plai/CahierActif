@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { codeValide, creerVerrou, type Verrou } from '../lib/verrou';
+import { depuisFichierProfils, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, type Profil, type ReglagesProfil } from '../lib/profils';
+import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import type { PositionColonne, Reglages as R } from '../lib/reglages';
 import { LISSAGES, type Lissage } from '../model/lissage';
 import { GROUPES } from '../model/outils';
@@ -53,6 +55,50 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
   const [coupeFloue, setCoupeFloue] = useState(initial?.prediction?.coupeFloue ?? false);
   // Choix d'outils : seulement ce qui s'écarte du défaut du niveau.
   const [choixOutils, setChoixOutils] = useState<ChoixOutils>(initial?.outils ?? {});
+
+  // Profils : les options ci-dessus, enregistrées sous un nom. Ils sont gardés tout de suite, sans attendre « Valider ».
+  const [profils, setProfils] = useState<Profil[]>(() => trierProfils(lireProfils()));
+  const [nomMatiere, setNomMatiere] = useState('');
+  const [nomChapitre, setNomChapitre] = useState('');
+  const [nomEvaluation, setNomEvaluation] = useState('');
+  const [nomPrenom, setNomPrenom] = useState('');
+  const [infoProfil, setInfoProfil] = useState<{ type: 'ok' | 'erreur'; texte: string } | null>(null);
+  const importProfils = useRef<HTMLInputElement>(null);
+  const nomSaisi = { prenom: nomPrenom, matiere: nomMatiere, chapitre: nomChapitre, evaluation: nomEvaluation };
+  const reglagesCourants = (): ReglagesProfil => ({ niveau, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) });
+  const garderProfils = (l: Profil[]) => { const t = trierProfils(l); ecrireProfils(t); setProfils(t); };
+  const enregistrerCommeProfil = () => {
+    if (!nomValide(nomSaisi)) { setInfoProfil({ type: 'erreur', texte: 'Indiquer au moins la matière et le chapitre : sans eux, le profil sera introuvable plus tard.' }); return; }
+    const r = enregistrerProfil(profils, nomSaisi, reglagesCourants());
+    garderProfils(r.liste);
+    setInfoProfil({ type: 'ok', texte: `${r.remplace ? 'Profil mis à jour' : 'Profil enregistré'} : ${libelleProfil(r.profil.nom)}.` });
+  };
+  const appliquerCeProfil = (p: Profil) => {
+    const r = p.reglages;
+    setNiveau(r.niveau); setLissage(r.lissage); setAimantation(r.aimantation); setSuggestions(r.suggestions ?? true);
+    setPredictionActive(r.prediction !== undefined); setExamen(r.prediction?.examen ?? false);
+    setCoupePhonetique(r.prediction?.coupePhonetique ?? true); setCoupeFloue(r.prediction?.coupeFloue ?? false);
+    setChoixOutils(r.outils ?? {});
+    setNomMatiere(p.nom.matiere); setNomChapitre(p.nom.chapitre); setNomEvaluation(p.nom.evaluation ?? ''); setNomPrenom(p.nom.prenom ?? '');
+    setInfoProfil({ type: 'ok', texte: `Options du profil « ${libelleProfil(p.nom)} » reprises ci-dessus. Appuyer sur Valider pour les garder sur cet appareil.` });
+  };
+  const retirerProfil = (p: Profil) => {
+    if (!window.confirm(`Supprimer le profil « ${libelleProfil(p.nom)} » ? Les documents qui l’utilisent gardent leur copie.`)) return;
+    garderProfils(supprimerProfil(profils, p.id));
+    setInfoProfil(null);
+  };
+  const exporterProfils = async (l: Profil[], nom: string) => {
+    try { await partagerOuTelecharger(versFichierProfils(l), `${nomFichier(nom)}.profils.json`); } catch { setInfoProfil({ type: 'erreur', texte: 'L’enregistrement du fichier a échoué. Réessayer.' }); }
+  };
+  const importerProfils = async (f: File) => {
+    try {
+      const r = fusionnerProfils(profils, depuisFichierProfils(await f.text()));
+      garderProfils(r.liste);
+      setInfoProfil({ type: 'ok', texte: `${r.ajoutes} profil(s) ajouté(s), ${r.remplaces} remplacé(s) (même nom).` });
+    } catch (e) {
+      setInfoProfil({ type: 'erreur', texte: e instanceof Error ? e.message : 'Fichier illisible.' });
+    }
+  };
 
   return (
     <section className="plai-section mx-auto max-w-2xl p-4">
@@ -174,6 +220,48 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
           );
         })}
         <button type="button" className="plai-btn-secondaire min-h-[48px]" onClick={() => setChoixOutils({})}>Remettre les outils par défaut du niveau</button>
+      </fieldset>
+      <fieldset className="plai-card mb-4 p-4">
+        <legend className="font-bold">Profils de réglages</legend>
+        <p className="mb-3 text-[var(--text2)]">Un profil garde les options choisies ci-dessus (niveau, outils affichés, lissage, aimantation, suggestions, prédiction de mots) sous un nom. Un document peut ensuite être lié à un profil : ses options s’appliquent à chaque ouverture, sans tout resélectionner. Le côté de la colonne d’outils et l’appareil utilisé restent propres à cet appareil.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col text-base font-medium">Matière (obligatoire)
+            <input className="plai-input mt-1 min-h-[48px]" value={nomMatiere} placeholder="Exemple : Math" onChange={e => setNomMatiere(e.target.value)} aria-describedby="aide-nom-profil" />
+          </label>
+          <label className="flex flex-col text-base font-medium">Chapitre (obligatoire)
+            <input className="plai-input mt-1 min-h-[48px]" value={nomChapitre} placeholder="Exemple : Fractions" onChange={e => setNomChapitre(e.target.value)} aria-describedby="aide-nom-profil" />
+          </label>
+          <label className="flex flex-col text-base font-medium">Évaluation (facultatif)
+            <input className="plai-input mt-1 min-h-[48px]" value={nomEvaluation} placeholder="Exemple : Interro 2, Examen de Noël" onChange={e => setNomEvaluation(e.target.value)} aria-describedby="aide-nom-profil" />
+          </label>
+          <label className="flex flex-col text-base font-medium">Prénom ou code de l’élève (facultatif)
+            <input className="plai-input mt-1 min-h-[48px]" value={nomPrenom} placeholder="Exemple : Léa, ou E4" onChange={e => setNomPrenom(e.target.value)} aria-describedby="aide-nom-profil" />
+          </label>
+        </div>
+        <p id="aide-nom-profil" className="mt-2 text-[var(--text2)]">Le nom sert à retrouver le profil dans la liste : matière et chapitre d’abord, l’évaluation si les options changent pour un contrôle (par exemple sans prédiction de mots). Sur un appareil d’élève, le prénom est inutile. Sur un appareil d’adulte qui prépare plusieurs élèves, un prénom d’usage ou un code suffit. Un profil du même nom est remplacé.</p>
+        <p className="mt-2 font-medium" aria-live="polite">Nom du profil : {nomMatiere.trim() && nomChapitre.trim() ? libelleProfil(nomSaisi) : <span className="text-[var(--text2)]">à compléter</span>}</p>
+        <button type="button" className="plai-btn mt-2 min-h-[48px]" onClick={enregistrerCommeProfil}>Enregistrer les options ci-dessus comme profil</button>
+        {infoProfil && <p role={infoProfil.type === 'erreur' ? 'alert' : 'status'} className={`mt-2 font-semibold ${infoProfil.type === 'erreur' ? 'text-[#b91c1c]' : 'text-[#0f6e56]'}`}>{infoProfil.texte}</p>}
+        <div className="mt-4 border-t border-[var(--border)] pt-3">
+          <h3 className="mb-1 font-semibold">Profils enregistrés ({profils.length})</h3>
+          {profils.length === 0 && <p className="text-[var(--text2)]">Aucun profil pour l’instant.</p>}
+          <ul className="flex flex-col gap-2">
+            {profils.map(p => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2 rounded border border-[var(--border)] p-2">
+                <span className="min-w-0 flex-1 font-medium">{libelleProfil(p.nom)}</span>
+                <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => appliquerCeProfil(p)}>Reprendre ces options</button>
+                <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => void exporterProfils([p], libelleProfil(p.nom))}>Exporter</button>
+                <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => retirerProfil(p)}>Supprimer</button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => importProfils.current?.click()}>Reprendre un fichier de profils</button>
+            {profils.length > 1 && <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => void exporterProfils(profils, 'profils-cahieractif')}>Exporter tous les profils</button>}
+            <input ref={importProfils} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importerProfils(f); }} />
+          </div>
+          <p className="mt-2 text-[var(--text2)]">Pour préparer un appareil d’élève : exporter le profil ici, l’envoyer à l’élève, puis « Reprendre un fichier de profils » sur son appareil. Lier ensuite le document au profil depuis « Plus d’options » dans le document.</p>
+        </div>
       </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>

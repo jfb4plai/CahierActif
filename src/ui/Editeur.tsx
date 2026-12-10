@@ -2,11 +2,12 @@ import type { ReglageTrigo } from './OptionsTrigo';
 import type { ReglageAngles } from './OptionsAngles';
 import type { ReglageTransformer } from './OptionsTransformer';
 import type { ReglageConstruire } from './OptionsConstruire';
-import { useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ETAT_INITIAL, type EtatStylet } from '../input/pointerPolicy';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import { pxParMm, zoomAjuste, zoomPourOperation } from '../lib/units';
 import type { Reglages } from '../lib/reglages';
+import { appliquerProfil, libelleProfil, lierProfil, lireProfils, trierProfils } from '../lib/profils';
 import { versCahier } from '../fichier/cahier';
 import { annuler, creer, peutAnnuler, peutRetablir, pousser, retablir, type Historique } from '../model/history';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MM } from '../lib/couleurs';
@@ -44,18 +45,26 @@ import { Calculatrice } from './Calculatrice';
 import { appliquerSurSelection } from '../lib/selectionTexte';
 import { CALCULATRICE, estActif, outilsActifs } from '../model/reglageOutils';
 
-type Action = { type: 'commit'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
+type Action = { type: 'commit'; doc: CahierDoc } | { type: 'profil'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
 
 function reducteur(h: Historique<CahierDoc>, a: Action): Historique<CahierDoc> {
   if (a.type === 'commit') return pousser(h, a.doc);
+  // Changer de profil n'est pas un geste d'écriture : il n'entre pas dans Annuler / Rétablir.
+  if (a.type === 'profil') return { ...h, present: a.doc };
   return a.type === 'annuler' ? annuler(h) : retablir(h);
 }
 
 type Props = { initial: CahierDoc; reglages: Reglages; stockage: StorageAdapter; onFermer: () => void; onReglages: () => void };
 
-export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: Props) {
+export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFermer, onReglages }: Props) {
   const [h, dispatch] = useReducer(reducteur, initial, creer);
   const doc = h.present;
+  // Profil lié au document : ses options remplacent celles de l'appareil (colonne et mode d'entrée exceptés). Le profil de l'appareil,
+  // s'il existe encore, est plus à jour que la copie gardée dans le document.
+  const [profils] = useState(() => trierProfils(lireProfils()));
+  const lie = doc.profil;
+  const reglagesLie = lie ? (profils.find(p => p.id === lie.id)?.reglages ?? lie.reglages) : null;
+  const reglages = useMemo(() => (reglagesLie ? appliquerProfil(reglagesAppareil, reglagesLie) : reglagesAppareil), [reglagesAppareil, reglagesLie]);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [aRecadrer, setARecadrer] = useState<PhotoPrete[] | null>(null);
   // Document de photos : une URL locale par photo pour l'afficher sous les annotations.
@@ -448,6 +457,14 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     }
   };
 
+  const choisirProfil = (id: string) => {
+    const p = profils.find(x => x.id === id);
+    const { profil: _ancien, ...sans } = dernier.current;
+    const d: CahierDoc = p ? { ...sans, profil: lierProfil(p) } : sans;
+    dernier.current = d;
+    dispatch({ type: 'profil', doc: d });
+  };
+
   const exporterCahier = async () => {
     validerSaisie();
     const doc = dernier.current;
@@ -620,6 +637,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={fermer}><IconeUi nom="retour" />Retour à mes documents</button>
           <h1 className="min-w-0 flex-1 truncate text-xl font-bold" title={doc.titre}>{doc.titre}</h1>
+          {lie && <span className="max-w-[16rem] truncate rounded-full bg-[#e6f2ee] px-3 py-1 text-base font-medium text-[#0f6e56]" title={`Profil de réglages appliqué à ce document : ${lie.libelle}`}>Profil : {lie.libelle}</span>}
           <button type="button" className="plai-btn min-h-[44px]" onClick={exporter} aria-describedby="aide-export-pdf"
             title="Pour rendre le travail ou l’imprimer. Les annotations ne se modifient plus ensuite."><IconeUi nom="telecharger" />Exporter en PDF</button>
           <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={exporterCahier} aria-describedby="aide-export-cahier"
@@ -656,7 +674,18 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
               <p id="aide-export-pdf" className="max-w-[18rem] text-base text-[var(--text2)]"><strong>Exporter en PDF :</strong> pour rendre le travail ou l’imprimer. Les annotations ne se modifient plus ensuite.</p>
               <p id="aide-export-cahier" className="max-w-[18rem] text-base text-[var(--text2)]"><strong>Fichier .cahier :</strong> pour continuer plus tard ou sur un autre appareil. Seul CahierActif le rouvre.</p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+            <div className="mt-3 flex flex-wrap items-start gap-2 border-t border-[var(--border)] pt-3">
+              <div className="max-w-[24rem]">
+                <label className="flex items-center gap-2 text-base">
+                  Profil de réglages
+                  <select className="plai-input min-h-[44px] min-w-0 flex-1" value={lie?.id ?? ''} onChange={e => choisirProfil(e.target.value)} aria-describedby="aide-profil">
+                    <option value="">Aucun : réglages de l’appareil</option>
+                    {lie && !profils.some(p => p.id === lie.id) && <option value={lie.id}>{lie.libelle} (copie du document)</option>}
+                    {profils.map(p => <option key={p.id} value={p.id}>{libelleProfil(p.nom)}</option>)}
+                  </select>
+                </label>
+                <p id="aide-profil" className="mt-1 text-base text-[var(--text2)]">Applique à ce document les options d’un profil (niveau, outils, lissage, prédiction…) à chaque ouverture. Les profils se créent dans Réglages.</p>
+              </div>
               <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => { validerSaisie(); setPagesOuvert(true); }}><IconeUi nom="pages" />Gérer les pages</button>
               {doc.source.type === 'photos' && (
                 <>

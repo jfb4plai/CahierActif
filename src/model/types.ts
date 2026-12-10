@@ -1,3 +1,4 @@
+import type { ProfilLie } from '../lib/profils';
 export type Niveau = 'p1p2' | 'p3p6' | 'secondaire';
 export type ModeEntree = 'souris' | 'stylet';
 
@@ -235,6 +236,8 @@ export type CahierDoc = {
   modifie: number;
   source: Source;
   pages: Page[];
+  /** Profil de réglages lié au document : ses options remplacent celles de l'appareil à l'ouverture (copie, voir lib/profils). */
+  profil?: ProfilLie;
 };
 
 export type TaillePage = { largeurMm: number; hauteurMm: number };
