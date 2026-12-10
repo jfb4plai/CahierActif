@@ -41,3 +41,41 @@ describe('reglages', () => {
     expect(lireReglages(s)?.colonne).toBe('gauche');
   });
 });
+
+describe('reglages : choix d’outils', () => {
+  const base = { niveau: 'p3p6', modeEntree: 'stylet' };
+  it('aller-retour des choix', () => {
+    const s = memoire();
+    ecrireReglages({ niveau: 'p1p2', modeEntree: 'stylet', colonne: 'gauche', lissage: 'aucun', aimantation: false, outils: { surligneur: true, calculatrice: false } }, s);
+    expect(lireReglages(s)?.outils).toEqual({ surligneur: true, calculatrice: false });
+  });
+  it('anciens blocs cochés → choix d’outils (si prévus au niveau)', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', JSON.stringify({ ...base, transformations: true, blocAngles: true, blocTrigo: true }));
+    expect(lireReglages(s)?.outils).toEqual({ transformer: true, 'figures-angles': true });
+  });
+  it('choix inconnus ignorés', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', JSON.stringify({ ...base, outils: { bidon: true, stylo: 'oui' } }));
+    expect(lireReglages(s)?.outils).toBeUndefined();
+  });
+});
+
+describe('reglages : choix d’outils', () => {
+  const base = { niveau: 'p3p6', modeEntree: 'stylet' };
+  it('aller-retour des choix', () => {
+    const s = memoire();
+    ecrireReglages({ niveau: 'p1p2', modeEntree: 'stylet', colonne: 'gauche', lissage: 'aucun', aimantation: false, outils: { surligneur: true, calculatrice: false } }, s);
+    expect(lireReglages(s)?.outils).toEqual({ surligneur: true, calculatrice: false });
+  });
+  it('anciens blocs cochés → choix d’outils (si prévus au niveau)', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', JSON.stringify({ ...base, transformations: true, blocAngles: true, blocTrigo: true }));
+    expect(lireReglages(s)?.outils).toEqual({ transformer: true, 'figures-angles': true });
+  });
+  it('choix inconnus ignorés', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', JSON.stringify({ ...base, outils: { bidon: true, stylo: 'oui' } }));
+    expect(lireReglages(s)?.outils).toBeUndefined();
+  });
+});

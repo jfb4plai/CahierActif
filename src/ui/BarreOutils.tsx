@@ -10,7 +10,7 @@ import { FORMES } from '../model/formes';
 import { TAILLES_TEXTE_PT } from '../model/texte';
 import { PaletteCouleurs } from './PaletteCouleurs';
 import type { IdInstrument } from '../model/instruments';
-import { outilsPour, type OutilId } from '../model/outils';
+import type { Outil, OutilId } from '../model/outils';
 import { OUTIL_ACTIF, OUTIL_GRIS } from './ColonneOutils';
 import { IconeOutil, IconeUi } from './iconesOutils';
 
@@ -58,8 +58,10 @@ export type PropsOutils = {
     nouveau: boolean; // réglage du prochain tracé (outil Droite), pas d'objets choisis
     onChoisir: (r: Partial<ReglageDroite>) => void;
   };
-  /** Outils d'un bloc non coché dans Réglages. */
-  masques?: OutilId[];
+  /** Outils affichés : prévus pour le niveau, corrigés par les cases cochées dans Réglages. */
+  actifs: Outil[];
+  /** Calculatrice : absente si décochée dans Réglages. */
+  calculatrice?: { ouverte: boolean; basculer: () => void };
   /** Outil Cercle trigo. */
   trigo?: ReglageTrigo & { onChoisir: (r: Partial<ReglageTrigo>) => void };
   /** Outil Les angles. */
@@ -150,12 +152,19 @@ export function BarreOutils(p: PropsOutils) {
 
   return (
     <div className="carte-flottante sticky top-[64px] z-50 mx-3 mt-3 flex flex-wrap items-center gap-2 p-2" role="toolbar" aria-label="Outils">
-      {outilsPour(p.niveau).map(o => (
+      {p.actifs.map(o => (
         <button key={o.id} type="button" className={`${bouton(p.outil === o.id)} ${grand ? 'flex-col gap-1 !py-2' : 'gap-2'}`} title={o.aide} aria-pressed={p.outil === o.id} onClick={() => p.setOutil(o.id)}>
           <IconeOutil id={o.id} taille={grand ? 30 : 22} />
           {o.libelle}
         </button>
       ))}
+      {p.calculatrice && (
+        <button type="button" className={`${bouton(p.calculatrice.ouverte)} ${grand ? 'flex-col gap-1 !py-2' : 'gap-2'}`} aria-pressed={p.calculatrice.ouverte}
+          title="Ouvrir ou fermer la calculatrice : quatre opérations, pourcentages, virgule" onClick={p.calculatrice.basculer}>
+          <IconeUi nom="calculatrice" taille={grand ? 30 : 22} />
+          Calculatrice
+        </button>
+      )}
       {p.outil === 'formes' && (
         <>
           <span className="mx-2 h-8 w-px bg-[var(--border)]" aria-hidden />

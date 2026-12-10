@@ -40,6 +40,8 @@ import { GestionPages } from './GestionPages';
 import { extraireDocument } from '../pdf/extraire';
 import { FONDS } from '../model/fonds';
 import { PageVue } from './PageVue';
+import { Calculatrice } from './Calculatrice';
+import { CALCULATRICE, estActif, outilsActifs } from '../model/reglageOutils';
 
 type Action = { type: 'commit'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
 
@@ -93,6 +95,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const [grasTexte, setGrasTexte] = useState(false);
   const [soulignTexte, setSoulignTexte] = useState(false);
   // Mesure des nouveaux angles : cachée par défaut, pour que l'élève mesure d'abord lui-même.
+  const [calcOuverte, setCalcOuverte] = useState(false);
   const [mesureAngle, setMesureAngle] = useState(false);
   const [rentrantAngle, setRentrantAngle] = useState(false);
   const surligneur = outil === 'surligneur';
@@ -475,7 +478,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
-    masques: [...(reglages.transformations ? [] : ['transformer' as const]), ...(reglages.blocAngles ? [] : ['figures-angles' as const]), ...(reglages.blocTrigo ? [] : ['trigo' as const])],
+    actifs: outilsActifs(reglages.niveau, reglages.outils),
+    calculatrice: estActif(CALCULATRICE, reglages.niveau, reglages.outils) ? { ouverte: calcOuverte, basculer: () => setCalcOuverte(o => !o) } : undefined,
     trigo: outil === 'trigo' ? { ...reglageTrigo, onChoisir: r => setReglageTrigo(v => ({ ...v, ...r })) } : undefined,
     figuresAngles: outil === 'figures-angles' ? { ...reglageAngles, onChoisir: r => setReglageAngles(v => ({ ...v, ...r })) } : undefined,
     transformer: outil === 'transformer' ? { ...reglageTransformer, onChoisir: r => setReglageTransformer(v => ({ ...v, ...r })) } : undefined,
@@ -672,6 +676,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
         <GestionPages doc={doc} pdf={pdf} photoUrls={photoUrls} onDeplacer={(i, delta) => commit(deplacerPage(dernier.current, i, delta))}
           onExtraire={extrairePages} onRedresser={(i, image, taille) => commit(remplacerPhoto(dernier.current, i, image, taille))} onFermer={() => setPagesOuvert(false)} />
       )}
+      {calcOuverte && proprietes.calculatrice && <Calculatrice grand={reglages.niveau === 'p1p2'} onFermer={() => setCalcOuverte(false)} />}
       {avecColonne ? (
         <div className={`flex ${reglages.colonne === 'droite' ? 'flex-row-reverse' : ''}`}>
           <ColonneRepliable {...proprietes} position={reglages.colonne} replie={ui.colonneRepliee} onBasculer={() => setUi(u => ({ ...u, colonneRepliee: !u.colonneRepliee }))} />

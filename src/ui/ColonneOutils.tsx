@@ -1,5 +1,5 @@
 import type { PositionColonne } from '../lib/reglages';
-import { groupesPour } from '../model/outils';
+import { groupesDe } from '../model/reglageOutils';
 import type { PropsOutils } from './BarreOutils';
 import { IconeOutil, IconeUi } from './iconesOutils';
 
@@ -33,6 +33,16 @@ export const SEGMENT_ACTIF = SEG + ' bg-white font-bold text-[#1d4ed8] shadow ri
 export const CONTENEUR_SEGMENTS = 'inline-flex flex-wrap items-center gap-1 rounded-2xl bg-[#e8e6de] p-1';
 export const OPTION_CHOISIE = BASE + ' bg-white font-bold text-[#1d4ed8] shadow ring-2 ring-[#1d4ed8]';
 
+function BoutonCalculatrice({ calc }: { calc: { ouverte: boolean; basculer: () => void } }) {
+  return (
+    <button type="button" className={(calc.ouverte ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'} aria-pressed={calc.ouverte} onClick={calc.basculer}
+      title="Ouvrir ou fermer la calculatrice : quatre opérations, pourcentages, virgule">
+      <IconeUi nom="calculatrice" taille={22} />
+      Calculatrice
+    </button>
+  );
+}
+
 /** Colonne des outils, rangés par groupes. Annuler et Rétablir sont dans le bandeau du haut (voir BandeauReglages). */
 export function ColonneOutils(p: Props) {
   return (
@@ -48,12 +58,12 @@ export function ColonneOutils(p: Props) {
           {p.bouton.deplie ? (p.position === 'gauche' ? '◀ ' : '▶ ') : ''}{p.bouton.libelle}
         </button>
       )}
-      {groupesPour(p.niveau).map(g => (
+      {groupesDe(p.actifs).map(g => (
         <section key={g.id} aria-labelledby={`groupe-${g.id}`}>
           <h2 id={`groupe-${g.id}`} className="mb-1 text-base font-semibold text-[var(--text2)]">{g.titre}</h2>
           <div className="flex flex-col gap-1.5">
             {/* « Gomme fine » n'a pas de bouton : c'est un choix de la gomme, dans le bandeau du haut. */}
-            {g.outils.filter(o => o.id !== 'gomme-partielle' && !p.masques?.includes(o.id)).map(o => {
+            {g.outils.filter(o => o.id !== 'gomme-partielle').map(o => {
               const actif = o.id === 'gomme-objet' ? p.outil === 'gomme-objet' || p.outil === 'gomme-partielle' : p.outil === o.id;
               return (
                 <button key={o.id} type="button" className={(actif ? OUTIL_ACTIF : OUTIL_GRIS) + ' w-full justify-start gap-2.5 !px-3 !min-h-[44px]'} title={o.aide}
@@ -63,6 +73,7 @@ export function ColonneOutils(p: Props) {
                 </button>
               );
             })}
+            {g.id === 'maths' && p.calculatrice && <BoutonCalculatrice calc={p.calculatrice} />}
             {/* Les instruments sont rangés avec les outils de géométrie. */}
             {g.id === 'geometrie' && p.geometrie && (
               <>
@@ -85,6 +96,12 @@ export function ColonneOutils(p: Props) {
           </div>
         </section>
       ))}
+      {p.calculatrice && !groupesDe(p.actifs).some(g => g.id === 'maths') && (
+        <section aria-labelledby="groupe-calcul">
+          <h2 id="groupe-calcul" className="mb-1 text-base font-semibold text-[var(--text2)]">Maths</h2>
+          <div className="flex flex-col gap-1.5"><BoutonCalculatrice calc={p.calculatrice} /></div>
+        </section>
+      )}
       {p.geometrie && (
         <section aria-labelledby="groupe-lecture">
           <h2 id="groupe-lecture" className="mb-1 text-base font-semibold text-[var(--text2)]">Lecture</h2>

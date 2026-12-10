@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { codeValide, creerVerrou, type Verrou } from '../lib/verrou';
 import type { PositionColonne, Reglages as R } from '../lib/reglages';
 import { LISSAGES, type Lissage } from '../model/lissage';
+import { GROUPES } from '../model/outils';
+import { ELEMENTS_REGLABLES, defautActif, elaguer, estActif, type ChoixOutils } from '../model/reglageOutils';
 import type { ModeEntree, Niveau } from '../model/types';
 
 const NIVEAUX: { id: Niveau; libelle: string; aide: string }[] = [
@@ -45,9 +47,8 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
   const [aimantation, setAimantation] = useState(initial?.aimantation ?? false);
 
   const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
-  const [transformations, setTransformations] = useState(initial?.transformations ?? false);
-  const [blocAngles, setBlocAngles] = useState(initial?.blocAngles ?? false);
-  const [blocTrigo, setBlocTrigo] = useState(initial?.blocTrigo ?? false);
+  // Choix d'outils : seulement ce qui s'écarte du défaut du niveau.
+  const [choixOutils, setChoixOutils] = useState<ChoixOutils>(initial?.outils ?? {});
 
   return (
     <section className="plai-section mx-auto max-w-2xl p-4">
@@ -115,20 +116,29 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
 
       <fieldset className="plai-card mb-4 p-4">
-        <legend className="font-bold">Blocs de géométrie en plus (à partir de P3)</legend>
-        <p className="mb-2 text-[var(--text2)]">Cocher seulement ce que la matière du moment demande : les autres outils restent cachés.</p>
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-2 h-5 w-5" checked={transformations} onChange={e => setTransformations(e.target.checked)} />
-          <span><strong>Transformations</strong><span className="block text-[var(--text2)]">Symétries orthogonale et centrale, translation, rotation, agrandissement et réduction.</span></span>
-        </label>
-        <label className="mt-2 flex items-start gap-3">
-          <input type="checkbox" className="mt-2 h-5 w-5" checked={blocAngles} onChange={e => setBlocAngles(e.target.checked)} />
-          <span><strong>Les angles</strong><span className="block text-[var(--text2)]">Types d’angles, adjacents, complémentaires, supplémentaires, opposés par le sommet, droites et sécante, angles des figures.</span></span>
-        </label>
-        <label className="mt-2 flex items-start gap-3">
-          <input type="checkbox" className="mt-2 h-5 w-5" checked={blocTrigo} onChange={e => setBlocTrigo(e.target.checked)} />
-          <span><strong>Le cercle trigonométrique</strong><span className="block text-[var(--text2)]">Secondaire seulement : point mobile, sinus, cosinus, tangente, degrés et radians.</span></span>
-        </label>
+        <legend className="font-bold">Outils affichés</legend>
+        <p className="mb-2 text-[var(--text2)]">Chaque niveau a ses outils par défaut. Cocher un outil pour l’ajouter, décocher pour le cacher, même s’il n’est pas prévu pour ce niveau. Moins d’outils = moins de distraction ; plus d’outils = plus de possibilités pour l’élève qui en a besoin.</p>
+        {GROUPES.map(g => {
+          const elements = ELEMENTS_REGLABLES.filter(e => e.groupe === g.id);
+          if (elements.length === 0) return null;
+          return (
+            <div key={g.id} role="group" aria-label={g.titre} className="mb-3">
+              <h3 className="mb-1 font-semibold">{g.titre}</h3>
+              {elements.map(e => (
+                <label key={e.id} className="mb-1 flex items-start gap-3">
+                  <input type="checkbox" className="mt-2 h-5 w-5" checked={estActif(e.id, niveau, choixOutils)}
+                    onChange={ev => setChoixOutils(c => ({ ...c, [e.id]: ev.target.checked }))} />
+                  <span>
+                    <strong>{e.libelle}</strong>
+                    {!defautActif(e.id, niveau) && <span className="ml-2 rounded bg-[#e8e6de] px-2 text-base">décoché par défaut</span>}
+                    <span className="block text-[var(--text2)]">{e.aide}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          );
+        })}
+        <button type="button" className="plai-btn-secondaire min-h-[48px]" onClick={() => setChoixOutils({})}>Remettre les outils par défaut du niveau</button>
       </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>
@@ -155,7 +165,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, transformations, blocAngles, blocTrigo })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
       </div>
     </section>
   );
