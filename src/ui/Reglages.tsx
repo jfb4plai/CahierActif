@@ -30,9 +30,9 @@ const LISSAGES_TEXTES: Record<Lissage, { libelle: string; aide: string }> = {
   fort: { libelle: 'Fort', aide: 'Adoucit beaucoup : les traits deviennent plus réguliers, mais les petits détails des lettres s’arrondissent.' },
 };
 
-type Props = { initial: R | null; onValider: (r: R) => void; verrouActif: boolean; onVerrou: (v: Verrou | null) => void };
+type Props = { initial: R | null; onValider: (r: R) => void; onAnnuler?: () => void; verrouActif: boolean; onVerrou: (v: Verrou | null) => void };
 
-export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
+export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou }: Props) {
   const [code, setCode] = useState('');
   const [codeBis, setCodeBis] = useState('');
   const [erreurCode, setErreurCode] = useState<string | null>(null);
@@ -289,6 +289,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
         <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
+        {onAnnuler && <button type="button" className="plai-btn-secondaire ml-3 min-h-[48px]" onClick={onAnnuler}>Annuler</button>}
       </div>
     </section>
   );

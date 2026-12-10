@@ -20,6 +20,8 @@ export default function App() {
 
   // Mode verrouillé : le code d'adulte est demandé pour ouvrir les Réglages et pour supprimer un document ou un dossier.
   const [verrou, setVerrou] = useState<Verrou | null>(() => lireVerrou());
+  const ecranRef = useRef(ecran);
+  ecranRef.current = ecran;
   const [demandeCode, setDemandeCode] = useState<{ fin: (ok: boolean) => void } | null>(null);
   const verrouRef = useRef(verrou);
   verrouRef.current = verrou;
@@ -28,7 +30,20 @@ export default function App() {
     [],
   );
   const changerVerrou = (v: Verrou | null) => { ecrireVerrou(v); setVerrou(v); };
-  const ouvrirReglages = async () => { if (await demander()) setEcran({ nom: 'reglages' }); };
+  // Document ouvert au moment d'entrer dans les Réglages : on y revient après Valider ou Annuler.
+  const [retourDocId, setRetourDocId] = useState<string | null>(null);
+  const ouvrirReglages = async () => {
+    if (!(await demander())) return;
+    setRetourDocId(ecranRef.current.nom === 'document' ? ecranRef.current.doc.id : null);
+    setEcran({ nom: 'reglages' });
+  };
+  // Quitte les Réglages : rouvre le document (relu depuis le stockage, l'éditeur l'a enregistré en se fermant) ou la bibliothèque.
+  const quitterReglages = async () => {
+    const id = retourDocId;
+    setRetourDocId(null);
+    const doc = id ? await stockage.charger(id).catch(() => undefined) : undefined;
+    setEcran(doc ? { nom: 'document', doc } : { nom: 'bibliotheque' });
+  };
 
   // Chaque écran s'ouvre en haut : sans cela, la position de l'écran précédent est gardée et le titre se retrouve coupé.
   const cleEcran = ecran.nom === 'document' ? `document-${ecran.doc.id}` : ecran.nom;
@@ -40,7 +55,7 @@ export default function App() {
   const valider = (r: R) => {
     ecrireReglages(r);
     setReglages(r);
-    setEcran({ nom: 'bibliotheque' });
+    void quitterReglages();
   };
 
   return (
@@ -61,7 +76,7 @@ export default function App() {
       <BanniereMiseAJour />
       <main>
         {ecran.nom === 'reglages' || !reglages ? (
-          <Reglages initial={reglages} onValider={valider} verrouActif={verrou !== null} onVerrou={changerVerrou} />
+          <Reglages initial={reglages} onValider={valider} onAnnuler={reglages ? () => void quitterReglages() : undefined} verrouActif={verrou !== null} onVerrou={changerVerrou} />
         ) : ecran.nom === 'document' ? (
           <Editeur key={ecran.doc.id} initial={ecran.doc} reglages={reglages} stockage={stockage} onFermer={() => setEcran({ nom: 'bibliotheque' })} onReglages={() => void ouvrirReglages()} />
         ) : (
