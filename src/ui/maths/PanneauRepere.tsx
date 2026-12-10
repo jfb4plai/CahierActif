@@ -32,8 +32,9 @@ export function PanneauRepere({ o, onChange, onFin }: Props) {
       )}
 
       {o.points.length >= 2 && (
-        <fieldset className="mb-2 rounded-lg border border-[var(--border)] p-2">
-          <legend className="px-1 font-semibold">Tracer une droite</legend>
+        // Replié par défaut : ouvert, ce bloc recouvrait le bas du repère et gênait la pose des points suivants.
+        <details className="mb-2 rounded-lg border border-[var(--border)] p-2">
+          <summary className="min-h-[44px] cursor-pointer px-1 font-semibold leading-[44px]">Relier deux points par une droite (facultatif)</summary>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block">
               Premier point
@@ -55,7 +56,7 @@ export function PanneauRepere({ o, onChange, onFin }: Props) {
             La droite passe par les deux points choisis et se prolonge jusqu’aux bords du quadrillage.
             {droiteDejaTracee && ' Cette droite est déjà tracée.'}
           </p>
-        </fieldset>
+        </details>
       )}
       {droites.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2">
