@@ -534,7 +534,18 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   };
   const pages = (
       <div className={`mx-3 mb-6 mt-3 overflow-auto rounded-2xl bg-[var(--surface2)] py-2 ${avecColonne ? 'min-w-0 flex-1' : ''}`}>
-        {doc.pages.map((_, i) => (
+        {doc.pages.map((pg, i) => (
+          <div key={i}>
+          {/* Fond propre à chaque page, à droite au-dessus d'elle : plus besoin de remonter en haut quand on est sur la page 2 ou 3. */}
+          <div className="mx-auto flex items-center justify-end gap-2 px-1 pt-1 text-base" style={{ width: pg.largeurMm * pxParMm(zoom), maxWidth: '100%' }}>
+            <label className="flex items-center gap-2">
+              <span className="whitespace-nowrap">Page {i + 1} · Fond</span>
+              <select className="plai-input min-h-[44px]" aria-label={`Fond de la page ${i + 1}`} value={pg.fond}
+                onChange={e => commit(changerFond(doc, i, e.target.value as Fond))}>
+                {FONDS.map(f => <option key={f.id} value={f.id}>{f.libelle}</option>)}
+              </select>
+            </label>
+          </div>
           <PageVue
             key={i}
             doc={doc}
@@ -593,6 +604,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             }}
             inscrireValidation={inscrireValidation}
           />
+          </div>
         ))}
       </div>
   );
