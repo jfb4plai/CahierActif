@@ -175,7 +175,7 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
       const dFloue = plancheFloue ? maxFloue(lettres.length) : 0;
       if (dPhon >= 0 || dFloue > 0) {
         for (const e of entrees) {
-          if (dPhon >= 0) {
+          if (dPhon >= 0 && (!e.flechie || clesSaisie.some((c) => c[0] === e.cles[0][0] || c[0] === e.cles[e.cles.length - 1][0]))) {
             let meilleur = -Infinity;
             for (const c of clesSaisie) {
               const maxC = maxPhonetique(c.length);
@@ -192,7 +192,7 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
             }
             if (meilleur > -Infinity) proposer(e, base(e) + meilleur, 'phonetique');
           }
-          if (dFloue > 0 && e.ortho.length >= lettres.length - dFloue) {
+          if (dFloue > 0 && e.ortho.length >= lettres.length - dFloue && (!e.flechie || e.ortho[0] === lettres[0])) {
             const d = distancePrefixe(lettres, e.ortho, dFloue);
             if (d !== Infinity && d > 0) proposer(e, base(e) + BONUS_FLOUE - PENALITE_DISTANCE * d, 'floue');
           }

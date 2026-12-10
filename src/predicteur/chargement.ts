@@ -9,12 +9,15 @@ let promesse: Promise<Predicteur | null> | null = null;
  */
 export function chargerPredicteur(): Promise<Predicteur | null> {
   if (!promesse) {
-    promesse = fetch(`${import.meta.env.BASE_URL}predicteur/lexique.json`)
-      .then(r => {
-        if (!r.ok) throw new Error(`lexique : ${r.status}`);
+    const lire = (nom: string) =>
+      fetch(`${import.meta.env.BASE_URL}predicteur/${nom}`).then(r => {
+        if (!r.ok) throw new Error(`${nom} : ${r.status}`);
         return r.json() as Promise<LigneCompacte[]>;
-      })
-      .then(t => creerPredicteur({ lexique: construireLexique(depuisCompact(t)) }))
+      });
+    // formes conjuguées/accordées : facultatives (absentes de certains déploiements), jamais bloquantes
+    const flechies = lire('flechies.json').catch(() => [] as LigneCompacte[]);
+    promesse = Promise.all([lire('lexique.json'), flechies])
+      .then(([base, formes]) => creerPredicteur({ lexique: construireLexique(depuisCompact([...base, ...formes])) }))
       .catch(() => {
         promesse = null; // nouvel essai à la prochaine ouverture d'un texte
         return null;

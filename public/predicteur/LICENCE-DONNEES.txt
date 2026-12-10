@@ -1,0 +1,15 @@
+Données du prédicteur de mots (public/predicteur/)
+
+flechies.json : formes conjuguées et accordées, extraites et adaptées de Lexique 4.15
+  New, B., Pallier, C., Schalchli, G., Bourgin, J., & Gimenes, M. (2026). Lexique 4: a major upgrade of the
+  "Lexique" French Lexical Database. Behavior Research Methods, Instruments, & Computers. (référence telle que
+  donnée dans le README de Lexique 4.15). Site : http://www.lexique.org
+  Licence : Creative Commons Attribution - Partage dans les mêmes conditions 4.0 (CC BY-SA 4.0)
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Modifications : sélection des formes des mots du lexique de base, fréquence recalculée par mot, format compact.
+  Ce fichier est redistribué sous la même licence CC BY-SA 4.0.
+
+lexique.json : mots, fréquences et prononciations issus de ManuLemme (Manulex, http://www.manulex.org/) :
+  Bernard Lété, Liliane Sprenger-Charolles et Pascale Colé. Utilisation autorisée pour des applications éducatives non commerciales.
+  Niveaux du VOB (Vocabulaire orthographique de base, Fédération Wallonie-Bruxelles).
+  Compilation : outil PhonoActif (J.-F. Beguin).

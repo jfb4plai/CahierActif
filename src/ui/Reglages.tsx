@@ -124,7 +124,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
         <p className="mb-2 text-[var(--text2)]">Pendant l’écriture d’un texte, l’application propose des mots au-dessus du clavier. L’élève touche le mot qu’il veut : rien ne s’écrit sans son geste. Fonctionne sans internet.</p>
         <label className="flex items-start gap-3">
           <input type="checkbox" className="mt-2 h-5 w-5" checked={predictionActive} onChange={e => setPredictionActive(e.target.checked)} />
-          <span><strong>Proposer des mots</strong><span className="block text-[var(--text2)]">Les propositions arrivent dès 2 lettres. Elles tiennent compte de la prononciation : « fotograf » propose « photographie ». Vocabulaire actuel : environ 16 000 mots du primaire, sans les formes conjuguées ni accordées.</span></span>
+          <span><strong>Proposer des mots</strong><span className="block text-[var(--text2)]">Les propositions arrivent dès 2 lettres. Elles tiennent compte de la prononciation : « fotograf » propose « photographie ». Vocabulaire : environ 16 000 mots du primaire (ManuLemme, VOB) et leurs formes conjuguées ou accordées. Crédits : voir le mode d'emploi (Manulex, Lexique 4.15).</span></span>
         </label>
         {predictionActive && (
           <div className="mt-3 border-t border-[var(--border)] pt-3">
