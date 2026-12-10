@@ -14,10 +14,20 @@ export function PanneauRepere({ o, onChange, onFin }: Props) {
   const suivant = ajouterDroite(o, a, b);
   const droiteDejaTracee = suivant === o && !!a && !!b && a !== b;
   const droites = o.droites ?? [];
+  // Panneau réduit à une barre : il ne doit pas cacher le repère. Le détail (liste des points, droite) s'ouvre à la demande,
+  // et la barre peut passer en haut de l'écran si le repère est en bas.
+  const [detail, setDetail] = useState(false);
+  const [enHaut, setEnHaut] = useState(false);
 
   return (
-    <div role="region" aria-label="Points du repère" className="fixed bottom-4 left-1/2 z-[60] max-h-[70vh] w-[min(92vw,28rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-[var(--surface)] p-4 text-base shadow-lg">
-      <p className="mb-2">Touchez le repère pour placer un point. Il se place sur la demi-unité la plus proche.</p>
+    <div role="region" aria-label="Points du repère" className={`fixed ${enHaut ? 'top-16' : 'bottom-4'} left-1/2 z-[60] max-h-[60vh] w-[min(92vw,28rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-[var(--surface)] p-3 text-base shadow-lg`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto">Touchez le repère pour placer un point ({o.points.length} placé{o.points.length > 1 ? 's' : ''}).</p>
+        <button type="button" className="plai-btn-secondaire min-h-[44px] !text-base" aria-expanded={detail} onClick={() => setDetail(!detail)}>{detail ? 'Masquer' : 'Points et droites'}</button>
+        <button type="button" className="plai-btn-secondaire min-h-[44px] !text-base" onClick={() => setEnHaut(!enHaut)} title="Déplacer ce panneau pour dégager le bas ou le haut du repère">{enHaut ? 'Placer en bas' : 'Placer en haut'}</button>
+        <button type="button" className="plai-btn min-h-[44px] !text-base" onClick={() => onFin(o)}>Terminé</button>
+      </div>
+      {detail && <div className="mt-2">
       {o.points.length === 0 ? (
         <p className="mb-2 text-[var(--text2)]">Aucun point pour l’instant.</p>
       ) : (
@@ -68,7 +78,7 @@ export function PanneauRepere({ o, onChange, onFin }: Props) {
           ))}
         </ul>
       )}
-      <button type="button" className="plai-btn min-h-[44px] !text-base" onClick={() => onFin(o)}>Terminé</button>
+      </div>}
     </div>
   );
 }
