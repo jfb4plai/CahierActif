@@ -43,6 +43,7 @@ import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
 import type { ReglagePrediction } from '../lib/reglages';
 import { DialogueOperation } from './maths/DialogueOperation';
+import type { Contenu } from '../lib/champTexte';
 import { DialogueRepere } from './maths/DialogueRepere';
 import { DialogueTableau } from './maths/DialogueTableau';
 import { creerTableau } from '../maths/tableau';
@@ -236,7 +237,7 @@ export function PageVue(p: Props) {
   const [edition, setEdition] = useState<Edition | null>(null);
   // editionRef garantit une seule validation (blur, toucher suivant et démontage peuvent se suivre).
   const editionRef = useRef<Edition | null>(null);
-  const valeurTexte = useRef('');
+  const valeurTexte = useRef<Contenu>({ texte: '' });
   const pointeurActif = useRef<number | null>(null);
   const objetSaisiRef = useRef<ObjetSaisi | null>(null);
   const [maths, setMaths] = useState<EnEditionMaths | null>(null);
@@ -899,24 +900,26 @@ export function PageVue(p: Props) {
 
   const ouvrirEdition = (e: Edition) => {
     editionRef.current = e;
-    valeurTexte.current = e.texte.texte;
+    valeurTexte.current = { texte: e.texte.texte, styles: e.texte.styles };
     setEdition(e);
     if (!e.nouveau) derniersProps.current.onTexteOuvert(e.texte);
   };
 
   // Peut être appelée après le démontage de la zone : lit les derniers props.
-  const finTexte = (valeur: string) => {
+  const finTexte = (contenu: Contenu) => {
     const ed = editionRef.current;
     if (!ed) return;
     editionRef.current = null;
     setEdition(null);
     const { pageIndex, onCommit } = derniersProps.current;
     const { texte, nouveau } = ed;
+    const valeur = contenu.texte;
+    const avecStyles = contenu.styles ? { styles: contenu.styles } : { styles: undefined };
     if (!valeur.trim()) {
       if (!nouveau) onCommit(doc => supprimerObjet(doc, pageIndex, texte.id));
       return;
     }
-    onCommit(doc => (nouveau ? ajouterObjet(doc, pageIndex, { ...texte, texte: valeur }) : modifierObjet(doc, pageIndex, texte.id, { ...texte, texte: valeur })));
+    onCommit(doc => (nouveau ? ajouterObjet(doc, pageIndex, { ...texte, texte: valeur, ...avecStyles }) : modifierObjet(doc, pageIndex, texte.id, { ...texte, texte: valeur, ...avecStyles })));
   };
 
   const ouvrirMaths = (e: EnEditionMaths) => {

@@ -56,7 +56,7 @@ function Coeur(p: PropsOutils) {
   const aDesOptions = aOptions(p);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 py-2">
-      {p.palette && <PaletteCouleurs couleurs={p.palette === 'surligneur' ? COULEURS_SURLIGNEUR : COULEURS} choisie={p.couleur} onChoisir={p.setCouleur} taille={48} />}
+      {p.palette && <PaletteCouleurs couleurs={p.palette === 'surligneur' ? COULEURS_SURLIGNEUR : COULEURS} choisie={p.couleur} onChoisir={p.setCouleur} taille={48} gardeSaisie={p.gardeSaisie} />}
       {p.montrerEpaisseur && (
         <div role="group" aria-label="Épaisseur du trait" className={CONTENEUR_SEGMENTS}>
           {EPAISSEURS.map(e => (
@@ -195,6 +195,11 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
       )}
       {p.miseEnForme && (
         <div role="group" aria-label="Mise en forme du texte" onMouseDown={e => { if (p.gardeSaisie) e.preventDefault(); }} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {p.gardeSaisie && (
+            <p className="basis-full text-base text-[var(--text2)]">
+              Pour changer seulement quelques mots : les sélectionner dans le texte, puis choisir une couleur{p.niveau === 'secondaire' ? ', Gras ou Souligné' : ''}. Sans sélection, le changement vaut pour tout le bloc.
+            </p>
+          )}
           <div role="group" aria-label="Alignement" className="flex flex-wrap items-center gap-2">
             <span className="text-base">Alignement</span>
             <div className={CONTENEUR_SEGMENTS}>

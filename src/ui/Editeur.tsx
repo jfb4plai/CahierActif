@@ -41,6 +41,7 @@ import { extraireDocument } from '../pdf/extraire';
 import { FONDS } from '../model/fonds';
 import { PageVue } from './PageVue';
 import { Calculatrice } from './Calculatrice';
+import { appliquerSurSelection } from '../lib/selectionTexte';
 import { CALCULATRICE, estActif, outilsActifs } from '../model/reglageOutils';
 
 type Action = { type: 'commit'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
@@ -259,6 +260,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const groupesChoisis = new Set(objetsChoisis.map(o => o.groupe));
   const dejaUnGroupe = groupesChoisis.size === 1 && !groupesChoisis.has(undefined); // la sélection est exactement un groupe
   const choisirCouleur = (c: string) => {
+    // Des mots sélectionnés dans la zone de texte ouverte : eux seuls changent de couleur.
+    if (appliquerSurSelection({ couleur: c })) { setCouleurEncre(c); return; }
     if (surligneur || tousSurligneur) setCouleurSurligneur(c);
     else setCouleurEncre(c);
     if (selection && objetsChoisis.length > 0) commit(recolorerObjets(dernier.current, selection.page, idsChoisis, c, tousSurligneur));
@@ -294,8 +297,8 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
   const choisirAlignement = (a: AlignementTexte) => { if (outil === 'texte') setAlignementTexte(a); else appliquerMiseEnForme({ alignement: a }); };
   const choisirInterligne = (n: number) => { if (outil === 'texte') setInterligneTexte(n); else appliquerMiseEnForme({ interligne: n }); };
   const choisirRetrait = (r: boolean) => { if (outil === 'texte') setRetraitTexte(r); else appliquerMiseEnForme({ retrait: r }); };
-  const choisirGras = (g: boolean) => { if (outil === 'texte') setGrasTexte(g); else appliquerMiseEnForme({ gras: g }); };
-  const choisirSouligne = (s: boolean) => { if (outil === 'texte') setSoulignTexte(s); else appliquerMiseEnForme({ souligne: s }); };
+  const choisirGras = (g: boolean) => { if (appliquerSurSelection({ gras: 'basculer' })) return; if (outil === 'texte') setGrasTexte(g); else appliquerMiseEnForme({ gras: g }); };
+  const choisirSouligne = (s: boolean) => { if (appliquerSurSelection({ souligne: 'basculer' })) return; if (outil === 'texte') setSoulignTexte(s); else appliquerMiseEnForme({ souligne: s }); };
   // Angles choisis (outil Sélectionner ou Angle) : leur mesure s'affiche ou non ; avec l'outil Angle, réglage des nouveaux angles.
   const anglesChoisis = objetsChoisis.filter(o => o.type === 'angle');
   const mesuresChoisies = new Set(anglesChoisis.map(o => !!(o.type === 'angle' && o.mesure)));

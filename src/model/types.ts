@@ -16,6 +16,12 @@ export type Trait = {
 
 export type AlignementTexte = 'gauche' | 'centre' | 'droite' | 'justifie';
 
+/**
+ * Mise en forme d'une partie du texte : caractères [debut, fin) (positions dans `texte`). Une propriété absente = celle du bloc
+ * (couleur, gras, souligné du Texte). Plages triées, sans chevauchement ni vides (voir model/styleTexte.ts).
+ */
+export type PlageStyle = { debut: number; fin: number; couleur?: string; gras?: boolean; souligne?: boolean };
+
 export type Texte = {
   id: string;
   type: 'texte';
@@ -31,6 +37,8 @@ export type Texte = {
   retrait?: boolean; // première ligne de chaque paragraphe décalée de 10 mm
   gras?: boolean; // secondaire
   souligne?: boolean; // secondaire
+  /** Mots en couleur, en gras ou soulignés à l'intérieur du bloc ; absent = tout le bloc a la même mise en forme. */
+  styles?: PlageStyle[];
 };
 
 export type Operateur = '+' | '-' | '×' | '÷';

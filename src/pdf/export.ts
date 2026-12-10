@@ -104,11 +104,21 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras
   // Ligne de base : haut de la ligne + demi-interligne + jambage supérieur.
   const f = o.gras ? fontGras : font; // gras : Helvetica Bold (mêmes largeurs qu'Arial Gras)
   const taille = ptVersMm(o.taillePt);
-  const mesure = (s: string) => (f.widthOfTextAtSize(encodable(f, s), 100) / 100) * taille;
+  const mesure = (s: string, g?: boolean) => {
+    const police = g === undefined ? f : g ? fontGras : font;
+    return (police.widthOfTextAtSize(encodable(police, s), 100) / 100) * taille;
+  };
   const decalage = (interligneDe(o) / 2 + 0.3) * o.taillePt;
   for (const ligne of mettreEnPage(o, mesure).lignes) {
     for (const seg of ligne.segments) {
-      p.drawText(encodable(f, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font: f, color: couleur(o.couleur) });
+      const police = seg.gras === undefined ? f : seg.gras ? fontGras : font;
+      p.drawText(encodable(police, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font: police, color: couleur(seg.couleur ?? o.couleur) });
+    }
+    for (const u of ligne.soulignes ?? []) {
+      p.drawLine({
+        start: { x: X(r0, o.x + u.x1), y: Y(r0, o.y + u.y) }, end: { x: X(r0, o.x + u.x2), y: Y(r0, o.y + u.y) },
+        thickness: epaisseurSouligne(o.taillePt) * K, color: couleur(u.couleur ?? o.couleur),
+      });
     }
     if (ligne.souligne) {
       p.drawLine({

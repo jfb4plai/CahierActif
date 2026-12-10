@@ -1,4 +1,5 @@
 import { ptVersMm } from '../lib/units';
+import { stylesParCaractere, type StyleCar } from './styleTexte';
 import type { AlignementTexte, Texte } from './types';
 
 /** Tailles de texte proposées (points) ; 12 par défaut. La police est toujours Arial. */
@@ -28,18 +29,21 @@ export const alignementDe = (t: Pick<Texte, 'alignement'>): AlignementTexte => t
 export const interligneDe = (t: Pick<Texte, 'interligne'>): number => t.interligne ?? INTERLIGNE_DEFAUT;
 
 /** Largeur (mm) d'un morceau de texte à la taille du texte. */
-export type Mesure = (s: string) => number;
+/** `gras` absent = le gras du bloc ; donné = gras ou non pour ce morceau (texte avec des mots en gras). */
+export type Mesure = (s: string, gras?: boolean) => number;
 
 /** Largeur moyenne d'un caractère d'Arial (en fraction de la taille) : sert à estimer une hauteur sans mesurer. */
 const LARGEUR_MOYENNE_EM = 0.52;
 const LARGEUR_MOYENNE_GRAS_EM = 0.56;
-export const mesureApprochee = (taillePt: number, gras = false): Mesure => s => s.length * (gras ? LARGEUR_MOYENNE_GRAS_EM : LARGEUR_MOYENNE_EM) * ptVersMm(taillePt);
+export const mesureApprochee = (taillePt: number, gras = false): Mesure => (s, g = gras) => s.length * (g ? LARGEUR_MOYENNE_GRAS_EM : LARGEUR_MOYENNE_EM) * ptVersMm(taillePt);
 
 /** Un morceau à écrire : `x` est le décalage depuis le bord gauche de la zone, `y` le haut de la ligne (mm). */
-export type Segment = { texte: string; x: number };
+/** `couleur` et `gras` : donnés seulement pour un texte avec mise en forme par mots (sinon ceux du bloc). */
+export type Segment = { texte: string; x: number; couleur?: string; gras?: boolean };
 /** Trait de soulignement d'une ligne : de x1 à x2 (depuis le bord gauche de la zone), à y (depuis le haut de la zone). */
-export type Soulignement = { x1: number; x2: number; y: number };
-export type LigneTexte = { y: number; segments: Segment[]; souligne?: Soulignement };
+export type Soulignement = { x1: number; x2: number; y: number; couleur?: string };
+/** `souligne` : un seul trait pour tout le bloc souligné ; `soulignes` : traits des mots soulignés (texte avec mise en forme par mots). */
+export type LigneTexte = { y: number; segments: Segment[]; souligne?: Soulignement; soulignes?: Soulignement[] };
 /** Épaisseur (mm) du trait de soulignement pour une taille de texte donnée. */
 export const epaisseurSouligne = (taillePt: number): number => Math.max(0.15, ptVersMm(taillePt) * 0.06);
 export type MiseEnPage = { lignes: LigneTexte[]; hauteur: number; hauteurLigne: number };
@@ -66,6 +70,7 @@ function couperMot(mot: string, place: number, largeurMax: number, mesure: Mesur
  * Un saut de ligne = un nouveau paragraphe ; la dernière ligne d'un paragraphe justifié reste alignée à gauche.
  */
 export function mettreEnPage(t: Texte, mesure: Mesure): MiseEnPage {
+  if (t.styles && t.styles.length > 0) return mettreEnPageStylee(t, mesure);
   const taille = ptVersMm(t.taillePt);
   const interligne = interligneDe(t);
   const hauteurLigne = taille * interligne;
@@ -124,6 +129,115 @@ export function mettreEnPage(t: Texte, mesure: Mesure): MiseEnPage {
         souligne = { x1: segments[0].x, x2: dernier.x + mesure(dernier.texte), y: y + hauteurLigne / 2 + 0.42 * taille };
       }
       lignes.push({ y, segments, ...(souligne ? { souligne } : {}) });
+    });
+  }
+  return { lignes, hauteur: Math.max(1, lignes.length) * hauteurLigne, hauteurLigne };
+}
+
+type Car = { c: string; s: StyleCar };
+type Morceau = { texte: string; s: StyleCar; l: number };
+type Mot = { morceaux: Morceau[]; l: number };
+
+/** Regroupe les caractères de même mise en forme et mesure chaque morceau (le gras change la largeur). */
+function fabriquerMot(chars: Car[], mesure: Mesure): Mot {
+  const morceaux: Morceau[] = [];
+  for (const { c, s } of chars) {
+    const dernier = morceaux[morceaux.length - 1];
+    if (dernier && dernier.s === s) dernier.texte += c;
+    else morceaux.push({ texte: c, s, l: 0 });
+  }
+  let l = 0;
+  for (const m of morceaux) { m.l = mesure(m.texte, m.s.gras); l += m.l; }
+  return { morceaux, l };
+}
+
+/**
+ * Même mise en page que mettreEnPage, pour un texte dont certains mots ont leur couleur, leur gras ou leur soulignement :
+ * un segment par morceau de même mise en forme. Les espaces entre deux mots sont soulignés si les deux mots voisins le sont.
+ */
+function mettreEnPageStylee(t: Texte, mesure: Mesure): MiseEnPage {
+  const taille = ptVersMm(t.taillePt);
+  const interligne = interligneDe(t);
+  const hauteurLigne = taille * interligne;
+  const align = alignementDe(t);
+  const W = Math.max(1, t.largeur);
+  const espace = mesure(' ', !!t.gras);
+  const styles = stylesParCaractere(t);
+  const lignes: LigneTexte[] = [];
+  let debut = 0;
+
+  for (const para of t.texte.split('\n')) {
+    const caracteres: Car[] = Array.from(para, (c, i) => ({ c, s: styles[debut + i] }));
+    debut += para.length + 1;
+    const retrait = t.retrait ? Math.min(RETRAIT_MM, W / 2) : 0;
+    const mots: Car[][] = [];
+    let mot: Car[] = [];
+    for (const car of caracteres) {
+      if (car.c === ' ') { if (mot.length) { mots.push(mot); mot = []; } } else mot.push(car);
+    }
+    if (mot.length) mots.push(mot);
+
+    const groupes: Mot[][] = [];
+    let courant: Mot[] = [];
+    let largeur = 0;
+    const dispo = () => (groupes.length === 0 ? W - retrait : W);
+    for (const chars of mots) {
+      const m = fabriquerMot(chars, mesure);
+      if (m.l > dispo()) {
+        if (courant.length) { groupes.push(courant); courant = []; largeur = 0; }
+        // Mot plus long que la zone : coupé caractère par caractère.
+        let morceau: Car[] = [];
+        for (const car of chars) {
+          if (morceau.length && fabriquerMot([...morceau, car], mesure).l > dispo()) { groupes.push([fabriquerMot(morceau, mesure)]); morceau = [car]; }
+          else morceau.push(car);
+        }
+        const reste = fabriquerMot(morceau, mesure);
+        courant = [reste];
+        largeur = reste.l;
+        continue;
+      }
+      if (courant.length === 0) { courant = [m]; largeur = m.l; continue; }
+      if (largeur + espace + m.l <= dispo()) { courant.push(m); largeur += espace + m.l; }
+      else { groupes.push(courant); courant = [m]; largeur = m.l; }
+    }
+    if (courant.length || groupes.length === 0) groupes.push(courant);
+
+    groupes.forEach((groupe, i) => {
+      const premiere = i === 0;
+      const derniere = i === groupes.length - 1;
+      const debutLigne = premiere ? retrait : 0;
+      const place = W - debutLigne;
+      const y = lignes.length * hauteurLigne;
+      const somme = groupe.reduce((s, m) => s + m.l, 0);
+      const total = somme + espace * Math.max(0, groupe.length - 1);
+      let x = debutLigne;
+      let ecart = espace;
+      if (align === 'centre') x += Math.max(0, (place - total) / 2);
+      else if (align === 'droite') x += Math.max(0, place - total);
+      else if (align === 'justifie' && !derniere && groupe.length > 1) ecart = (place - somme) / (groupe.length - 1);
+      const segments: Segment[] = [];
+      const traits: Soulignement[] = [];
+      const yTrait = y + hauteurLigne / 2 + 0.42 * taille;
+      const ajouterTrait = (x1: number, x2: number, couleur: string) => {
+        const dernier = traits[traits.length - 1];
+        if (dernier && dernier.couleur === couleur && Math.abs(dernier.x2 - x1) < 1e-6) dernier.x2 = x2;
+        else traits.push({ x1, x2, y: yTrait, couleur });
+      };
+      groupe.forEach((m, k) => {
+        for (const morceau of m.morceaux) {
+          segments.push({ texte: morceau.texte, x, couleur: morceau.s.couleur, gras: morceau.s.gras });
+          if (morceau.s.souligne) ajouterTrait(x, x + morceau.l, morceau.s.couleur);
+          x += morceau.l;
+        }
+        const suivant = groupe[k + 1];
+        if (suivant) {
+          const a = m.morceaux[m.morceaux.length - 1].s;
+          const b = suivant.morceaux[0].s;
+          if (a.souligne && b.souligne && a.couleur === b.couleur) ajouterTrait(x, x + ecart, a.couleur);
+          x += ecart;
+        }
+      });
+      lignes.push({ y, segments, ...(traits.length ? { soulignes: traits } : {}) });
     });
   }
   return { lignes, hauteur: Math.max(1, lignes.length) * hauteurLigne, hauteurLigne };

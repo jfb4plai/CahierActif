@@ -11,10 +11,9 @@ export function mesureArial(taillePt: number, gras = false): Mesure {
   if (!contexte) contexte = document.createElement('canvas').getContext('2d');
   const ctx = contexte;
   const taille = ptVersMm(taillePt);
-  const police = gras ? 'bold 100px Arial' : '100px Arial';
-  return s => {
-    if (!ctx) return s.length * (gras ? 0.56 : 0.52) * taille;
-    ctx.font = police;
+  return (s, g = gras) => {
+    if (!ctx) return s.length * (g ? 0.56 : 0.52) * taille;
+    ctx.font = g ? 'bold 100px Arial' : '100px Arial';
     return (ctx.measureText(s).width / 100) * taille;
   };
 }
@@ -27,20 +26,23 @@ export function TexteVue({ o }: { o: Texte }) {
   const mep = useMemo(
     () => mettreEnPage(o, mesureArial(o.taillePt, o.gras)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [o.texte, o.largeur, o.taillePt, o.alignement, o.interligne, o.retrait, o.gras, o.souligne],
+    [o.texte, o.largeur, o.taillePt, o.alignement, o.interligne, o.retrait, o.gras, o.souligne, o.styles],
   );
   const taille = ptVersMm(o.taillePt);
   return (
     <Group x={o.x} y={o.y}>
       {mep.lignes.flatMap((l, i) =>
         l.segments.map((s, j) => (
-          <Text key={`${i}-${j}`} x={s.x} y={l.y} text={s.texte} fontFamily="Arial" fontStyle={o.gras ? 'bold' : 'normal'}
-            fontSize={taille} lineHeight={interligneDe(o)} fill={o.couleur} />
+          <Text key={`${i}-${j}`} x={s.x} y={l.y} text={s.texte} fontFamily="Arial" fontStyle={(s.gras ?? o.gras) ? 'bold' : 'normal'}
+            fontSize={taille} lineHeight={interligneDe(o)} fill={s.couleur ?? o.couleur} />
         )),
       )}
       {mep.lignes.map((l, i) => l.souligne && (
         <Line key={`s${i}`} points={[l.souligne.x1, l.souligne.y, l.souligne.x2, l.souligne.y]} stroke={o.couleur} strokeWidth={epaisseurSouligne(o.taillePt)} />
       ))}
+      {mep.lignes.flatMap((l, i) => (l.soulignes ?? []).map((u, j) => (
+        <Line key={`m${i}-${j}`} points={[u.x1, u.y, u.x2, u.y]} stroke={u.couleur ?? o.couleur} strokeWidth={epaisseurSouligne(o.taillePt)} />
+      )))}
     </Group>
   );
 }

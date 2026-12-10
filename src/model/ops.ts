@@ -1,5 +1,6 @@
 import { aLongueur } from './droites';
 import type { ReglageDroite } from './droites';
+import { retirerDesPlages } from './styleTexte';
 import { A4, nouvelId } from './types';
 import type { CahierDoc, Fond, ImageSource, MarqueDroite, Niveau, Objet, Page, TaillePage, Texte } from './types';
 
@@ -143,7 +144,7 @@ export function recolorerObjets(doc: CahierDoc, i: number, ids: string[], couleu
   const s = new Set(ids);
   return majPage(doc, i, p => ({
     ...p,
-    objets: p.objets.map(o => (s.has(o.id) && (o.type === 'trait' && !!o.surligneur) === surligneur ? ({ ...o, couleur } as Objet) : o)),
+    objets: p.objets.map(o => (s.has(o.id) && (o.type === 'trait' && !!o.surligneur) === surligneur ? ({ ...o, couleur, ...(o.type === 'texte' ? sansPlages(o.styles, ['couleur']) : {}) } as Objet) : o)),
   }));
 }
 
@@ -201,10 +202,18 @@ export function marquerDroites(doc: CahierDoc, i: number, ids: string[], marque:
   return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'droite' ? { ...o, marque } : o)) }));
 }
 
+/** Le bloc entier prend une mise en forme : les mots qui avaient la leur la perdent. `{}` si le texte n'avait pas de plages. */
+function sansPlages(styles: Texte['styles'], cles: ('couleur' | 'gras' | 'souligne')[]): { styles?: Texte['styles'] } {
+  if (!styles) return {};
+  const r = retirerDesPlages(styles, cles);
+  return { styles: r };
+}
+
 /** Mise en forme (alignement, interligne, retrait) appliquée aux textes choisis ; les autres objets sont ignorés. */
 export function formaterTextes(doc: CahierDoc, i: number, ids: string[], patch: Partial<Pick<Texte, 'alignement' | 'interligne' | 'retrait' | 'gras' | 'souligne'>>): CahierDoc {
   const s = new Set(ids);
-  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'texte' ? { ...o, ...patch } : o)) }));
+  const cles = (['gras', 'souligne'] as const).filter(c => patch[c] !== undefined);
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'texte' ? { ...o, ...patch, ...sansPlages(o.styles, cles) } : o)) }));
 }
 
 /** Taille (points) appliquée aux textes choisis ; les autres objets sont ignorés. */

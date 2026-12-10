@@ -6,6 +6,8 @@ type Props = {
   onChoisir: (hex: string) => void;
   /** Diamètre d'une pastille, en px. */
   taille?: number;
+  /** Saisie de texte ouverte : un toucher sur une pastille ne doit pas lui retirer le focus (ni la sélection de mots). */
+  gardeSaisie?: boolean;
 };
 
 /**
@@ -13,9 +15,9 @@ type Props = {
  * double anneau noir (avec un espace blanc, donc visible même sur le noir et le bleu), coche au centre, taille un peu plus grande.
  * L'anneau est noir et non bleu : le bleu est réservé à l'outil et à l'option choisis.
  */
-export function PaletteCouleurs({ couleurs, choisie, onChoisir, taille = 48 }: Props) {
+export function PaletteCouleurs({ couleurs, choisie, onChoisir, taille = 48, gardeSaisie }: Props) {
   return (
-    <div role="group" aria-label="Couleur" className="flex shrink-0 items-center gap-3 px-2">
+    <div role="group" aria-label="Couleur" className="flex shrink-0 items-center gap-3 px-2" onMouseDown={e => { if (gardeSaisie) e.preventDefault(); }}>
       {couleurs.map(c => {
         const active = c.hex === choisie;
         return (

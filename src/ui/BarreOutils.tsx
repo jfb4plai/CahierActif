@@ -192,7 +192,7 @@ export function BarreOutils(p: PropsOutils) {
         </>
       )}
       {p.palette && <span className="mx-2 h-8 w-px bg-[var(--border)]" aria-hidden />}
-      {p.palette && <PaletteCouleurs couleurs={p.palette === 'surligneur' ? COULEURS_SURLIGNEUR : COULEURS} choisie={p.couleur} onChoisir={p.setCouleur} taille={44} />}
+      {p.palette && <PaletteCouleurs couleurs={p.palette === 'surligneur' ? COULEURS_SURLIGNEUR : COULEURS} choisie={p.couleur} onChoisir={p.setCouleur} taille={44} gardeSaisie={p.gardeSaisie} />}
       {p.tailleTexte && (
         <>
           <span className="mx-2 h-8 w-px bg-[var(--border)]" aria-hidden />
