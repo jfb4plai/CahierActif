@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { REGLAGE_DROITE, texteLongueur, creerDroite, distPointDroite, droiteSurPage, prolongerDansRect } from './droites';
+import { REGLAGE_DROITE, texteLongueur, creerDroite, distPointDroite, droiteSurPage, prolongerDansRect, poigneesBout, rognerBout, DECALAGE_POIGNEE_MM } from './droites';
 import { objetTouche } from './gomme';
 import { deplacerObjet, ajouterObjet, nouveauDocVierge } from './ops';
 import { boiteObjet } from './boites';
@@ -102,5 +102,44 @@ describe('arrêt à 3 cm, demi-droite, segment', () => {
     const d = creerDroite(A, B, '#000000', 0.8)!;
     expect(objetTouche(d, { x: 10, y: 100 }, 1, { largeurMm: 210, hauteurMm: 297 })).toBe(false);
     expect(objetTouche(d, { x: 150, y: 100 }, 1, { largeurMm: 210, hauteurMm: 297 })).toBe(true);
+  });
+});
+
+describe('raccourcir une droite', () => {
+  const d = (plus: Partial<Droite> = {}): Droite => ({ id: 'd', type: 'droite', a: { x: 100, y: 100 }, b: { x: 110, y: 100 }, couleur: '#000000', epaisseur: 0.8, ...plus });
+  const L = 210, H = 297;
+  it('sans raccourcissement : jusqu’à 3 cm des bords', () => {
+    const s = droiteSurPage(d(), L, H)!;
+    expect(s.x1).toBeCloseTo(30, 6);
+    expect(s.x2).toBeCloseTo(180, 6);
+  });
+  it('tmin et tmax raccourcissent chaque bout, jamais en dessous de [AB]', () => {
+    const s = droiteSurPage(d({ tmin: -2, tmax: 3 }), L, H)!;
+    expect(s.x1).toBeCloseTo(80, 6);
+    expect(s.x2).toBeCloseTo(130, 6);
+    const min = droiteSurPage(d({ tmin: 5, tmax: 0 }), L, H)!; // valeurs absurdes : on garde au moins A→B
+    expect(min.x1).toBeCloseTo(100, 6);
+    expect(min.x2).toBeCloseTo(110, 6);
+  });
+  it('demi-droite : seul le bout B se raccourcit', () => {
+    const s = droiteSurPage(d({ genre: 'demi', tmin: -5, tmax: 4 }), L, H)!;
+    expect(s.x1).toBeCloseTo(100, 6);
+    expect(s.x2).toBeCloseTo(140, 6);
+  });
+  it('segment : inchangé', () => {
+    const s = droiteSurPage(d({ genre: 'segment', tmax: 5 }), L, H)!;
+    expect(s.x2).toBeCloseTo(110, 6);
+  });
+  it('poignées : deux pour une droite, une pour une demi-droite, aucune pour un segment', () => {
+    expect(poigneesBout(d(), L, H).map(p => p.cote)).toEqual(['min', 'max']);
+    expect(poigneesBout(d({ genre: 'demi' }), L, H).map(p => p.cote)).toEqual(['max']);
+    expect(poigneesBout(d({ genre: 'segment' }), L, H)).toEqual([]);
+  });
+  it('glisser une poignée : le trait suit, borné à l’étendue complète et à [AB]', () => {
+    const g = rognerBout(d(), 'max', { x: 140 + DECALAGE_POIGNEE_MM, y: 100 }, L, H);
+    expect(g.tmax).toBeCloseTo(4, 6);
+    expect(rognerBout(d(), 'max', { x: 104, y: 100 }, L, H).tmax).toBeCloseTo(1, 6); // pas en deçà de B
+    expect(rognerBout(d(), 'max', { x: 500, y: 100 }, L, H).tmax).toBeUndefined(); // revenu à l'étendue complète
+    expect(rognerBout(d(), 'min', { x: 70 - DECALAGE_POIGNEE_MM, y: 100 }, L, H).tmin).toBeCloseTo(-3, 6);
   });
 });

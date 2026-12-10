@@ -98,11 +98,14 @@ export function chevron(d: Pick<Droite, 'a' | 'b'>): [Point, Point, Point] {
 
 export const MARGE_DROITE_MM = 30;
 
+/** Décalage (mm) entre le bout du trait et sa poignée de raccourcissement : elle ne se confond pas avec la poignée d'un point. */
+export const DECALAGE_POIGNEE_MM = 4.5;
+
 /**
- * Trait à dessiner sur une page de largeur × hauteur (mm) : le prolongement s'arrête à 3 cm des bords, mais le trait va
- * toujours au moins d'un point à l'autre (un point posé dans la marge reste relié).
+ * Étendue du trait sur (AB), en positions t (0 en A, 1 en B). `rogner` : tient compte du raccourcissement (tmin, tmax) ;
+ * sinon, étendue complète (jusqu'à 3 cm des bords). Le trait va toujours au moins d'un point à l'autre.
  */
-export function droiteSurPage(d: Droite, largeur: number, hauteur: number): Segment | null {
+function etendue(d: Droite, largeur: number, hauteur: number, rogner: boolean): { t0: number; t1: number } | null {
   const { a, b } = d;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -111,9 +114,56 @@ export function droiteSurPage(d: Droite, largeur: number, hauteur: number): Segm
   const genre = genreDe(d);
   const m = MARGE_DROITE_MM;
   const s = genre === 'segment' ? null : prolongerDansRect(a, b, m, largeur - m, m, hauteur - m);
-  // Position le long de (AB) : 0 en A, 1 en B.
   const t = (x: number, y: number) => ((x - a.x) * dx + (y - a.y) * dy) / n2;
-  const t0 = s && genre === 'droite' ? Math.min(0, t(s.x1, s.y1)) : 0;
-  const t1 = s ? Math.max(1, t(s.x2, s.y2)) : 1;
-  return { x1: a.x + t0 * dx, y1: a.y + t0 * dy, x2: a.x + t1 * dx, y2: a.y + t1 * dy };
+  let t0 = s && genre === 'droite' ? Math.min(0, t(s.x1, s.y1)) : 0;
+  let t1 = s ? Math.max(1, t(s.x2, s.y2)) : 1;
+  if (rogner && genre !== 'segment') {
+    if (genre === 'droite' && d.tmin !== undefined) t0 = Math.max(t0, Math.min(0, d.tmin));
+    if (d.tmax !== undefined) t1 = Math.min(t1, Math.max(1, d.tmax));
+  }
+  return { t0, t1 };
+}
+
+export const pointSur = (d: Pick<Droite, 'a' | 'b'>, t: number): Point => ({ x: d.a.x + t * (d.b.x - d.a.x), y: d.a.y + t * (d.b.y - d.a.y) });
+
+/** Trait à dessiner sur une page de largeur × hauteur (mm) : le prolongement s'arrête à 3 cm des bords (ou avant, si le trait a été raccourci). */
+export function droiteSurPage(d: Droite, largeur: number, hauteur: number): Segment | null {
+  const e = etendue(d, largeur, hauteur, true);
+  if (!e) return null;
+  const p0 = pointSur(d, e.t0);
+  const p1 = pointSur(d, e.t1);
+  return { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y };
+}
+
+/** Poignées de raccourcissement : au bout du trait, un peu au-delà. Droite : deux ; demi-droite : une (côté B) ; segment : aucune. */
+export function poigneesBout(d: Droite, largeur: number, hauteur: number): { cote: 'min' | 'max'; x: number; y: number }[] {
+  const genre = genreDe(d);
+  const e = etendue(d, largeur, hauteur, true);
+  if (!e || genre === 'segment') return [];
+  const n = Math.hypot(d.b.x - d.a.x, d.b.y - d.a.y);
+  const dt = DECALAGE_POIGNEE_MM / n;
+  const out: { cote: 'min' | 'max'; x: number; y: number }[] = [];
+  if (genre === 'droite') out.push({ cote: 'min', ...pointSur(d, e.t0 - dt) });
+  out.push({ cote: 'max', ...pointSur(d, e.t1 + dt) });
+  return out;
+}
+
+/**
+ * Raccourcit un bout du trait en glissant sa poignée vers `p`. Le trait reste au moins de A à B et ne dépasse jamais son étendue
+ * complète ; revenu à l'étendue complète, le raccourcissement disparaît.
+ */
+export function rognerBout(d: Droite, cote: 'min' | 'max', p: Point, largeur: number, hauteur: number): Pick<Droite, 'tmin' | 'tmax'> {
+  const e = etendue(d, largeur, hauteur, false);
+  const dx = d.b.x - d.a.x;
+  const dy = d.b.y - d.a.y;
+  const n2 = dx * dx + dy * dy;
+  if (!e || n2 === 0) return {};
+  const dt = DECALAGE_POIGNEE_MM / Math.sqrt(n2);
+  const t = ((p.x - d.a.x) * dx + (p.y - d.a.y) * dy) / n2;
+  if (cote === 'max') {
+    const v = Math.min(e.t1, Math.max(1, t - dt));
+    return { tmax: v >= e.t1 - 1e-9 ? undefined : v };
+  }
+  const v = Math.max(e.t0, Math.min(0, t + dt));
+  return { tmin: v <= e.t0 + 1e-9 ? undefined : v };
 }

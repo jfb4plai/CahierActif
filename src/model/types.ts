@@ -170,6 +170,12 @@ export type Droite = {
   genre?: Exclude<GenreDroite, 'droite'>;
   mesure?: boolean;
   paralleles?: boolean; // codage « parallèles » : un chevron au milieu
+  /**
+   * Trait raccourci (droite et demi-droite) : positions limites le long de (AB), 0 en A et 1 en B. `tmin` (≤ 0) raccourcit
+   * le côté de A, `tmax` (≥ 1) celui de B. Absent = prolongé jusqu'aux bords de la page.
+   */
+  tmin?: number;
+  tmax?: number;
 };
 
 /**

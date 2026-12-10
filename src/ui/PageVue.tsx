@@ -21,7 +21,7 @@ import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { ptVersMm, ratioPixelsMax } from '../lib/units';
 import { motifFond, type Motif } from '../model/fonds';
 import { COTE_MIN_ANGLE_MM, creerAngle, deplacerParSommet } from '../model/angles';
-import { creerDroite, secondPoint } from '../model/droites';
+import { creerDroite, poigneesBout, rognerBout, secondPoint } from '../model/droites';
 import type { ReglageDroite } from '../model/droites';
 import { formeContient, formeDepuisGlisse } from '../model/formes';
 import { aimanter, SEUIL_AIMANT_PX } from '../model/aimantation';
@@ -1066,7 +1066,8 @@ export function PageVue(p: Props) {
       setBrouillon(brouillonRef.current);
       return;
     }
-    brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, { [cle]: { x: node.x(), y: node.y() } } as Partial<Droite>);
+    // Déplacer un point d'une droite change sa direction : le raccourcissement (mesuré le long de [AB]) est remis à zéro.
+    brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, { [cle]: { x: node.x(), y: node.y() }, ...(orig?.type === 'droite' ? { tmin: undefined, tmax: undefined } : {}) } as Partial<Droite>);
     setBrouillon(brouillonRef.current);
   };
   const majPoigneeTexte = (cote: 'gauche' | 'droite', node: Konva.Node, id: string) => {
@@ -1081,6 +1082,23 @@ export function PageVue(p: Props) {
   };
   const finPoigneeTexte = (cote: 'gauche' | 'droite', node: Konva.Node, id: string) => {
     majPoigneeTexte(cote, node, id);
+    const final = brouillonRef.current;
+    brouillonRef.current = null;
+    setBrouillon(null);
+    if (final) p.onCommit(final);
+  };
+  // Poignée de bout d'une droite ou d'une demi-droite : raccourcit le trait, la poignée reste sur la droite.
+  const majBout = (cote: 'min' | 'max', node: Konva.Node, id: string) => {
+    const orig = p.doc.pages[p.pageIndex].objets.find(o => o.id === id);
+    if (!orig || orig.type !== 'droite') return;
+    const patch = rognerBout(orig, cote, { x: node.x(), y: node.y() }, page.largeurMm, page.hauteurMm);
+    const pos = poigneesBout({ ...orig, ...patch }, page.largeurMm, page.hauteurMm).find(q => q.cote === cote);
+    if (pos) node.position({ x: pos.x, y: pos.y });
+    brouillonRef.current = modifierObjet(p.doc, p.pageIndex, id, patch);
+    setBrouillon(brouillonRef.current);
+  };
+  const finBout = (cote: 'min' | 'max', node: Konva.Node, id: string) => {
+    majBout(cote, node, id);
     const final = brouillonRef.current;
     brouillonRef.current = null;
     setBrouillon(null);
@@ -1248,6 +1266,13 @@ export function PageVue(p: Props) {
           )}
           {droiteSelectionnee && (
             <Layer>
+              {/* Raccourcir le trait : losange orange au bout (dessous, pour ne pas gêner les poignées des deux points). */}
+              {poigneesBout(droiteSelectionnee, page.largeurMm, page.hauteurMm).map(q => (
+                <Rect key={q.cote} name="poignee-droite" x={q.x} y={q.y} width={6} height={6} offsetX={3} offsetY={3} rotation={45}
+                  fill="#f97316" stroke="#ffffff" strokeWidth={0.6} draggable
+                  onDragMove={e => majBout(q.cote, e.target, droiteSelectionnee.id)}
+                  onDragEnd={e => finBout(q.cote, e.target, droiteSelectionnee.id)} />
+              ))}
               {(['a', 'b'] as const).map(cle => (
                 <Circle key={cle} name="poignee-droite" x={droiteSelectionnee[cle].x} y={droiteSelectionnee[cle].y} radius={3.5}
                   fill="#ffffff" stroke="#0f6e56" strokeWidth={0.6} draggable
