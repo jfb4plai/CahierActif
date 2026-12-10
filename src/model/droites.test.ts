@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { REGLAGE_DROITE, texteLongueur, creerDroite, distPointDroite, droiteSurPage, prolongerDansRect, poigneesBout, rognerBout, DECALAGE_POIGNEE_MM } from './droites';
+import { REGLAGE_DROITE, texteLongueur, creerDroite, distPointDroite, droiteSurPage, prolongerDansRect, poigneesBout, rognerBout, DECALAGE_POIGNEE_MM, LONGUEUR_MIN_MM } from './droites';
 import { objetTouche } from './gomme';
 import { deplacerObjet, ajouterObjet, nouveauDocVierge } from './ops';
 import { boiteObjet } from './boites';
@@ -141,5 +141,30 @@ describe('raccourcir une droite', () => {
     expect(rognerBout(d(), 'max', { x: 104, y: 100 }, L, H).tmax).toBeCloseTo(1, 6); // pas en deçà de B
     expect(rognerBout(d(), 'max', { x: 500, y: 100 }, L, H).tmax).toBeUndefined(); // revenu à l'étendue complète
     expect(rognerBout(d(), 'min', { x: 70 - DECALAGE_POIGNEE_MM, y: 100 }, L, H).tmin).toBeCloseTo(-3, 6);
+  });
+});
+
+describe('raccourcir une droite construite (points non dessinés)', () => {
+  // Bissectrice : demi-droite de 30 mm, sans marque ; départ à 159 mm, donc déjà au bord de la zone de prolongement.
+  const bis = (plus: Partial<Droite> = {}): Droite => ({ id: 'b', type: 'droite', genre: 'demi', marque: 'aucune', a: { x: 159, y: 69 }, b: { x: 183, y: 51 }, couleur: '#000000', epaisseur: 0.8, ...plus });
+  it('peut être plus courte que [AB] puisque B n’est pas dessiné', () => {
+    const n = Math.hypot(24, 18);
+    const g = rognerBout(bis(), 'max', { x: 159 + 12 + 0.8 * DECALAGE_POIGNEE_MM, y: 69 - 9 - 0.6 * DECALAGE_POIGNEE_MM }, 210, 297);
+    expect(g.tmax).toBeCloseTo(0.5, 5);
+    const s = droiteSurPage(bis(g), 210, 297)!;
+    expect(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)).toBeCloseTo(n * 0.5, 5);
+  });
+  it('garde une longueur minimale', () => {
+    const g = rognerBout(bis(), 'max', { x: 159, y: 69 }, 210, 297);
+    const s = droiteSurPage(bis(g), 210, 297)!;
+    expect(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)).toBeCloseTo(LONGUEUR_MIN_MM, 5);
+  });
+  it('avec des points visibles, le trait va toujours de A à B', () => {
+    const g = rognerBout(bis({ marque: 'point' }), 'max', { x: 159, y: 69 }, 210, 297);
+    expect(g.tmax).toBeUndefined(); // pas de raccourcissement : le trait reste de A à B (et au-delà s'il se prolonge)
+  });
+  it('la poignée suit le bout raccourci', () => {
+    const p = poigneesBout(bis({ tmax: 0.5 }), 210, 297)[0];
+    expect(p.x).toBeCloseTo(159 + 12 + 0.8 * DECALAGE_POIGNEE_MM, 5);
   });
 });

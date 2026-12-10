@@ -1266,18 +1266,18 @@ export function PageVue(p: Props) {
           )}
           {droiteSelectionnee && (
             <Layer>
-              {/* Raccourcir le trait : losange orange au bout (dessous, pour ne pas gêner les poignées des deux points). */}
-              {poigneesBout(droiteSelectionnee, page.largeurMm, page.hauteurMm).map(q => (
-                <Rect key={q.cote} name="poignee-droite" x={q.x} y={q.y} width={6} height={6} offsetX={3} offsetY={3} rotation={45}
-                  fill="#f97316" stroke="#ffffff" strokeWidth={0.6} draggable
-                  onDragMove={e => majBout(q.cote, e.target, droiteSelectionnee.id)}
-                  onDragEnd={e => finBout(q.cote, e.target, droiteSelectionnee.id)} />
-              ))}
               {(['a', 'b'] as const).map(cle => (
                 <Circle key={cle} name="poignee-droite" x={droiteSelectionnee[cle].x} y={droiteSelectionnee[cle].y} radius={3.5}
                   fill="#ffffff" stroke="#0f6e56" strokeWidth={0.6} draggable
                   onDragMove={e => majPoignee(cle, e.target, droiteSelectionnee.id)}
                   onDragEnd={e => finPoignee(cle, e.target, droiteSelectionnee.id)} />
+              ))}
+              {/* Raccourcir le trait : losange orange au bout (par-dessus les ronds des points). */}
+              {poigneesBout(droiteSelectionnee, page.largeurMm, page.hauteurMm).map(q => (
+                <Rect key={q.cote} name="poignee-droite" x={q.x} y={q.y} width={6} height={6} offsetX={3} offsetY={3} rotation={45}
+                  fill="#f97316" stroke="#ffffff" strokeWidth={0.6} draggable
+                  onDragMove={e => majBout(q.cote, e.target, droiteSelectionnee.id)}
+                  onDragEnd={e => finBout(q.cote, e.target, droiteSelectionnee.id)} />
               ))}
             </Layer>
           )}

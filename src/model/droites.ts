@@ -99,7 +99,10 @@ export function chevron(d: Pick<Droite, 'a' | 'b'>): [Point, Point, Point] {
 export const MARGE_DROITE_MM = 30;
 
 /** Décalage (mm) entre le bout du trait et sa poignée de raccourcissement : elle ne se confond pas avec la poignée d'un point. */
-export const DECALAGE_POIGNEE_MM = 4.5;
+export const DECALAGE_POIGNEE_MM = 6;
+
+/** Longueur minimale (mm) d'un trait raccourci sans points visibles (bissectrice, médiatrice… : leurs points ne sont pas dessinés). */
+export const LONGUEUR_MIN_MM = 4;
 
 /**
  * Étendue du trait sur (AB), en positions t (0 en A, 1 en B). `rogner` : tient compte du raccourcissement (tmin, tmax) ;
@@ -118,8 +121,11 @@ function etendue(d: Droite, largeur: number, hauteur: number, rogner: boolean): 
   let t0 = s && genre === 'droite' ? Math.min(0, t(s.x1, s.y1)) : 0;
   let t1 = s ? Math.max(1, t(s.x2, s.y2)) : 1;
   if (rogner && genre !== 'segment') {
-    if (genre === 'droite' && d.tmin !== undefined) t0 = Math.max(t0, Math.min(0, d.tmin));
-    if (d.tmax !== undefined) t1 = Math.min(t1, Math.max(1, d.tmax));
+    const eps = LONGUEUR_MIN_MM / Math.sqrt(n2);
+    // Points visibles : le trait va au moins de A à B. Sans points visibles, il peut être plus court que [AB].
+    const libre = marqueDe(d) === 'aucune';
+    if (d.tmax !== undefined) t1 = Math.min(t1, Math.max(libre ? t0 + eps : 1, d.tmax));
+    if (genre === 'droite' && d.tmin !== undefined) t0 = Math.max(t0, Math.min(libre ? t1 - eps : 0, d.tmin));
   }
   return { t0, t1 };
 }
@@ -158,12 +164,17 @@ export function rognerBout(d: Droite, cote: 'min' | 'max', p: Point, largeur: nu
   const dy = d.b.y - d.a.y;
   const n2 = dx * dx + dy * dy;
   if (!e || n2 === 0) return {};
-  const dt = DECALAGE_POIGNEE_MM / Math.sqrt(n2);
+  const n = Math.sqrt(n2);
+  const dt = DECALAGE_POIGNEE_MM / n;
+  const eps = LONGUEUR_MIN_MM / n;
+  const libre = marqueDe(d) === 'aucune';
+  // Bout opposé tel qu'il est maintenant : la longueur minimale se mesure depuis lui.
+  const actuel = etendue(d, largeur, hauteur, true) ?? e;
   const t = ((p.x - d.a.x) * dx + (p.y - d.a.y) * dy) / n2;
   if (cote === 'max') {
-    const v = Math.min(e.t1, Math.max(1, t - dt));
+    const v = Math.min(e.t1, Math.max(libre ? actuel.t0 + eps : 1, t - dt));
     return { tmax: v >= e.t1 - 1e-9 ? undefined : v };
   }
-  const v = Math.max(e.t0, Math.min(0, t + dt));
+  const v = Math.max(e.t0, Math.min(libre ? actuel.t1 - eps : 0, t + dt));
   return { tmin: v <= e.t0 + 1e-9 ? undefined : v };
 }
