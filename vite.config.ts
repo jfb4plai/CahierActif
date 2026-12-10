@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,png,jpg,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,png,jpg,svg,woff2}', 'predicteur/*.json'], // le lexique de prédiction doit marcher hors ligne
         globIgnores: ['spike-gestes.html'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // worker pdf.js ≈ 1 Mo
       },

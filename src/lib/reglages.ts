@@ -5,7 +5,20 @@ import type { ModeEntree, Niveau } from '../model/types';
 
 /** Côté de la colonne d'outils (P3 et plus) : à droite pour écrire de la main gauche. */
 export type PositionColonne = 'gauche' | 'droite';
-export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils };
+/**
+ * Prédiction de mots dans les zones de texte. Absente = désactivée (c'est l'adulte qui l'allume).
+ * Le mode examen coupe, au choix, la prédiction par la prononciation et/ou la correction des fautes de lettres ;
+ * la complétion par les premières lettres tapées reste toujours disponible.
+ */
+export type ReglagePrediction = { examen: boolean; coupePhonetique: boolean; coupeFloue: boolean };
+export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction };
+
+function lirePrediction(brut: unknown): { prediction?: ReglagePrediction } {
+  if (!brut || typeof brut !== 'object') return {};
+  const p = brut as Record<string, unknown>;
+  // En examen, la prononciation est coupée sauf indication contraire ; la correction des fautes de lettres reste.
+  return { prediction: { examen: p.examen === true, coupePhonetique: p.coupePhonetique !== false, coupeFloue: p.coupeFloue === true } };
+}
 
 const CLE = 'cahieractif.reglages';
 const NIVEAUX: Niveau[] = ['p1p2', 'p3p6', 'secondaire'];
@@ -50,6 +63,7 @@ export function lireReglages(s: Storage | null = stockageLocal()): Reglages | nu
       aimantation: r.aimantation === true,
       // Suggestions de l'outil Redressé : actives tant que l'élève ou l'enseignant ne les coupe pas.
       ...(r.suggestions === false ? { suggestions: false } : {}),
+      ...lirePrediction(r.prediction),
       // Outils cochés ou décochés à la main ; les anciens blocs de géométrie (cases à cocher) deviennent des choix d'outils.
       ...choixOutils(r) };
   } catch {

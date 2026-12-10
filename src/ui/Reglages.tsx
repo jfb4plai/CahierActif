@@ -47,6 +47,10 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
   const [aimantation, setAimantation] = useState(initial?.aimantation ?? false);
 
   const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
+  const [predictionActive, setPredictionActive] = useState(initial?.prediction !== undefined);
+  const [examen, setExamen] = useState(initial?.prediction?.examen ?? false);
+  const [coupePhonetique, setCoupePhonetique] = useState(initial?.prediction?.coupePhonetique ?? true);
+  const [coupeFloue, setCoupeFloue] = useState(initial?.prediction?.coupeFloue ?? false);
   // Choix d'outils : seulement ce qui s'écarte du défaut du niveau.
   const [choixOutils, setChoixOutils] = useState<ChoixOutils>(initial?.outils ?? {});
 
@@ -116,6 +120,37 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
 
       <fieldset className="plai-card mb-4 p-4">
+        <legend className="font-bold">Prédiction de mots</legend>
+        <p className="mb-2 text-[var(--text2)]">Pendant l’écriture d’un texte, l’application propose des mots au-dessus du clavier. L’élève touche le mot qu’il veut : rien ne s’écrit sans son geste. Fonctionne sans internet.</p>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-2 h-5 w-5" checked={predictionActive} onChange={e => setPredictionActive(e.target.checked)} />
+          <span><strong>Proposer des mots</strong><span className="block text-[var(--text2)]">Les propositions arrivent dès 2 lettres. Elles tiennent compte de la prononciation : « fotograf » propose « photographie ». Vocabulaire actuel : environ 16 000 mots du primaire, sans les formes conjuguées ni accordées.</span></span>
+        </label>
+        {predictionActive && (
+          <div className="mt-3 border-t border-[var(--border)] pt-3">
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="mt-2 h-5 w-5" checked={examen} onChange={e => setExamen(e.target.checked)} />
+              <span><strong>Mode examen</strong><span className="block text-[var(--text2)]">Pour une évaluation : retire une partie de l’aide. Les propositions à partir des premières lettres tapées restent disponibles.</span></span>
+            </label>
+            {examen && (
+              <div className="ml-8 mt-2">
+                <label className="mb-2 flex items-start gap-3">
+                  <input type="checkbox" className="mt-2 h-5 w-5" checked={coupePhonetique} onChange={e => setCoupePhonetique(e.target.checked)} />
+                  <span><strong>Couper les propositions par la prononciation</strong><span className="block text-[var(--text2)]">« fotograf » ne propose plus « photographie ».</span></span>
+                </label>
+                <label className="mb-2 flex items-start gap-3">
+                  <input type="checkbox" className="mt-2 h-5 w-5" checked={coupeFloue} onChange={e => setCoupeFloue(e.target.checked)} />
+                  <span><strong>Couper la correction des fautes de lettres</strong><span className="block text-[var(--text2)]">« mnager » ne propose plus « manger ». Pour retirer toute aide à l’orthographe, cocher les deux.</span></span>
+                </label>
+                {!coupePhonetique && !coupeFloue && <p role="status" className="font-semibold text-[#9a3412]">Aucune aide n’est coupée : le mode examen n’a pas d’effet.</p>}
+                {!verrouActif && <p role="status" className="font-semibold text-[#9a3412]">Le mode verrouillé (plus bas) n’est pas activé : l’élève peut décocher ce réglage. Activer un code d’adulte pour le protéger.</p>}
+              </div>
+            )}
+          </div>
+        )}
+      </fieldset>
+
+      <fieldset className="plai-card mb-4 p-4">
         <legend className="font-bold">Outils affichés</legend>
         <p className="mb-2 text-[var(--text2)]">Chaque niveau a ses outils par défaut. Cocher un outil pour l’ajouter, décocher pour le cacher, même s’il n’est pas prévu pour ce niveau. Moins d’outils = moins de distraction ; plus d’outils = plus de possibilités pour l’élève qui en a besoin.</p>
         {GROUPES.map(g => {
@@ -165,7 +200,7 @@ export function Reglages({ initial, onValider, verrouActif, onVerrou }: Props) {
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
       </div>
     </section>
   );

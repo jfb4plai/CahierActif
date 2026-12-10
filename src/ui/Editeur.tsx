@@ -567,6 +567,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
             trigo={reglageTrigo}
             onAngleTrigo={angle => setReglageTrigo(v => ({ ...v, angle }))}
             suggestions={reglages.suggestions !== false}
+            prediction={reglages.prediction}
             reglageDroite={reglageDroite}
             mesureAngle={mesureAngle}
             rentrantAngle={rentrantAngle}

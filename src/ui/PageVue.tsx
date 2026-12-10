@@ -41,6 +41,7 @@ import { ajouterPoint, caler, creerRepere, type ParamsRepere } from '../maths/re
 import { estVide } from '../maths/vide';
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
+import type { ReglagePrediction } from '../lib/reglages';
 import { DialogueOperation } from './maths/DialogueOperation';
 import { DialogueRepere } from './maths/DialogueRepere';
 import { DialogueTableau } from './maths/DialogueTableau';
@@ -82,6 +83,8 @@ type Props = {
   construire: ReglageConstruire;
   /** L'outil Redressé propose des figures (réglage). */
   suggestions: boolean;
+  /** Prédiction de mots dans les zones de texte (undefined = désactivée). */
+  prediction?: ReglagePrediction;
   /** Droite, demi-droite ou segment ; mesure et longueur imposée du segment. */
   reglageDroite: ReglageDroite;
   /** Affiche la mesure des nouveaux angles. */
@@ -1258,7 +1261,7 @@ export function PageVue(p: Props) {
       )}
       {p.cacheLigne && <CacheLigneVue pxMm={p.pxMm} y={p.cacheLigne.y} lignes={p.cacheLigne.lignes} hauteurPageMm={page.hauteurMm} onFin={p.onCacheLigne} />}
       {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} pdf={p.pdf} pdfPage={page.origine ?? p.pageIndex} contenu={objetsAffiches} onFin={p.onLoupe} />}
-      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} />}
+      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} prediction={p.prediction} />}
       {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} largeurPage={page.largeurMm} onChange={majMaths} onFin={finMaths} />}
       {(() => {
         const prop = suggestion && p.outil === 'figure' ? choixPour(p.doc, p.pageIndex, suggestion, { couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }) : null;

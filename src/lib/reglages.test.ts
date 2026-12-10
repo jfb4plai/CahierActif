@@ -78,4 +78,22 @@ describe('reglages : choix d’outils', () => {
     s.setItem('cahieractif.reglages', JSON.stringify({ ...base, outils: { bidon: true, stylo: 'oui' } }));
     expect(lireReglages(s)?.outils).toBeUndefined();
   });
+  it('prédiction : aller-retour, absente par défaut', () => {
+    const s = memoire();
+    const base = { niveau: 'p3p6', modeEntree: 'souris', colonne: 'gauche', lissage: 'aucun', aimantation: false } as const;
+    ecrireReglages(base, s);
+    expect(lireReglages(s)?.prediction).toBeUndefined();
+    ecrireReglages({ ...base, prediction: { examen: true, coupePhonetique: true, coupeFloue: true } }, s);
+    expect(lireReglages(s)?.prediction).toEqual({ examen: true, coupePhonetique: true, coupeFloue: true });
+  });
+  it('prédiction : valeurs manquantes → examen coupé seulement la prononciation', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', '{"niveau":"p3p6","modeEntree":"souris","prediction":{"examen":true}}');
+    expect(lireReglages(s)?.prediction).toEqual({ examen: true, coupePhonetique: true, coupeFloue: false });
+  });
+  it('prédiction : valeur invalide ignorée', () => {
+    const s = memoire();
+    s.setItem('cahieractif.reglages', '{"niveau":"p3p6","modeEntree":"souris","prediction":"oui"}');
+    expect(lireReglages(s)?.prediction).toBeUndefined();
+  });
 });

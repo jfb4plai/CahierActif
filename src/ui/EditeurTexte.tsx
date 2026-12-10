@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReglagePrediction } from '../lib/reglages';
+import { BarrePropositions } from '../predicteur/BarrePropositions';
+import { chargerPredicteur } from '../predicteur/chargement';
+import { appliquerProposition, motAuCurseur } from '../predicteur/insertion';
+import type { Predicteur } from '../predicteur/moteur/predire.ts';
+import { optionsMoteur } from '../predicteur/options';
 import { ptVersMm } from '../lib/units';
 import { alignementDe, interligneDe, RETRAIT_MM } from '../model/texte';
 import type { Texte } from '../model/types';
@@ -11,6 +17,8 @@ type Props = {
   onDeplacer: (dxMm: number, dyMm: number) => void;
   /** Poignées de largeur : le bord gauche ou droit de la zone bouge de dxMm. */
   onRedimensionner: (cote: 'gauche' | 'droite', dxMm: number) => void;
+  /** Prédiction de mots (undefined = désactivée). */
+  prediction?: ReglagePrediction;
 };
 
 const POIGNEE = 44; // px, cible tactile minimale
@@ -57,7 +65,7 @@ const styleBouton = (left: number, top: number): React.CSSProperties => ({
 });
 
 /** Zone de saisie HTML posée exactement sur la zone de texte Konva. */
-export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedimensionner }: Props) {
+export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedimensionner, prediction }: Props) {
   const [valeur, setValeur] = useState(texte.texte);
   const ref = useRef<HTMLTextAreaElement>(null);
   const valeurRef = useRef(valeur);
@@ -97,6 +105,43 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
   const milieu = hautTexte + hauteurPx / 2 - POIGNEE / 2;
 
   const garderFocus = () => ref.current?.focus();
+
+  // --- Prédiction de mots : le moteur propose, l'élève choisit (rien n'est écrit sans son geste) ---
+  const [caret, setCaret] = useState(texte.texte.length);
+  const [moteur, setMoteur] = useState<Predicteur | null>(null);
+  const caretEnAttente = useRef<number | null>(null);
+  const actif = prediction !== undefined;
+  useEffect(() => {
+    if (!actif) return;
+    let ok = true;
+    void chargerPredicteur().then(m => { if (ok) setMoteur(m); });
+    return () => { ok = false; };
+  }, [actif]);
+  const propositions = useMemo(() => {
+    if (!prediction || !moteur) return [];
+    const m = motAuCurseur(valeur, caret);
+    return m ? moteur.predire({ motEnCours: m.mot }, optionsMoteur(prediction)).map(p => p.mot) : [];
+  }, [moteur, prediction, valeur, caret]);
+  // Après un changement de valeur par une proposition, le navigateur remet le curseur à la fin : on le replace.
+  useLayoutEffect(() => {
+    if (caretEnAttente.current !== null && ref.current) {
+      ref.current.setSelectionRange(caretEnAttente.current, caretEnAttente.current);
+      caretEnAttente.current = null;
+    }
+  }, [valeur]);
+  const choisir = (mot: string) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = appliquerProposition(valeurRef.current, el.selectionStart, mot);
+    if (!r) return;
+    valeurRef.current = r.valeur;
+    caretEnAttente.current = r.caret;
+    setValeur(r.valeur);
+    setCaret(r.caret);
+    onChange(r.valeur);
+    el.focus();
+  };
+  const majCaret = (e: React.SyntheticEvent<HTMLTextAreaElement>) => setCaret(e.currentTarget.selectionStart);
 
   return (
     <>
@@ -140,10 +185,21 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
       onChange={e => {
         valeurRef.current = e.target.value;
         setValeur(e.target.value);
+        setCaret(e.target.selectionStart);
         onChange(e.target.value);
       }}
+      onSelect={majCaret}
+      onKeyUp={majCaret}
+      onClick={majCaret}
       onBlur={() => onFin(valeurRef.current)}
-      onKeyDown={e => { if (e.key === 'Escape') ref.current?.blur(); }}
+      onKeyDown={e => {
+        if (e.key === 'Escape') { ref.current?.blur(); return; }
+        // Alt + 1 à 5 : choisir la proposition correspondante au clavier physique.
+        if (e.altKey && /^Digit[1-5]$/.test(e.code)) {
+          const mot = propositions[Number(e.code.slice(5)) - 1];
+          if (mot) { e.preventDefault(); choisir(mot); }
+        }
+      }}
       rows={1}
       style={{
         position: 'absolute',
@@ -169,6 +225,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
         zIndex: 10,
       }}
     />
+    <BarrePropositions propositions={propositions} examen={prediction?.examen === true} onChoisir={choisir} />
     </>
   );
 }
