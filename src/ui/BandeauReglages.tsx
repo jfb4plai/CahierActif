@@ -46,6 +46,11 @@ export function BandeauReglages(p: PropsOutils) {
         <button type="button" className={`${OUTIL_GRIS} ${PUCE} gap-2 !px-3 !min-h-[44px]`} title="Rétablir : refaire le geste annulé" disabled={!p.peutRetablir} onClick={p.onRetablir}>
           <IconeUi nom="retablir" taille={22} /><span className="sr-only min-[1100px]:not-sr-only">Rétablir</span>
         </button>
+        {p.onReglages && (
+          <button type="button" className={`${OUTIL_GRIS} ${PUCE} gap-2 !px-3 !min-h-[44px]`} title="Réglages : niveau, outils affichés, appareil. Le travail est enregistré." onClick={p.onReglages}>
+            <IconeUi nom="reglages" taille={22} /><span className="sr-only min-[1100px]:not-sr-only">Réglages</span>
+          </button>
+        )}
       </div>
     </div>
   );

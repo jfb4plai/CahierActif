@@ -120,6 +120,8 @@ export type PropsOutils = {
   peutRetablir: boolean;
   onAnnuler: () => void;
   onRetablir: () => void;
+  /** Ouvre les réglages (niveau, outils affichés, appareil…) sans repasser par le haut de la page. */
+  onReglages?: () => void;
   zoom: number;
   setZoom: (z: number) => void;
   /** Instruments de géométrie (règle, équerre), colonne d'outils seulement : posés ou retirés d'un bouton. */
@@ -229,6 +231,14 @@ export function BarreOutils(p: PropsOutils) {
           {FONDS.map(f => <option key={f.id} value={f.id}>{f.libelle}</option>)}
         </select>
       </label>
+      {p.onReglages && (
+        <>
+          <span className="mx-2 h-8 w-px bg-[var(--border)]" aria-hidden />
+          <button type="button" className={`${bouton(false)} gap-2`} title="Niveau, outils affichés, appareil. Le travail est enregistré." onClick={p.onReglages}>
+            <IconeUi nom="reglages" taille={22} />Réglages
+          </button>
+        </>
+      )}
     </div>
   );
 }

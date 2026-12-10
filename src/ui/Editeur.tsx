@@ -524,6 +524,7 @@ export function Editeur({ initial, reglages, stockage, onFermer, onReglages }: P
     setFond: f => commit(changerFond(doc, pageActive, f)),
     peutAnnuler: peutAnnuler(h), peutRetablir: peutRetablir(h),
     onAnnuler: () => dispatch({ type: 'annuler' }), onRetablir: () => dispatch({ type: 'retablir' }),
+    onReglages: ouvrirReglages,
     zoom, setZoom,
     geometrie: avecColonne ? {
       regle: instruments.some(i => i.id === 'regle'), equerre: instruments.some(i => i.id === 'equerre'),
