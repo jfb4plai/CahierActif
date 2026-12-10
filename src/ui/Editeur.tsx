@@ -349,7 +349,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       : undefined;
   const choisirOutil = (o: OutilId) => {
     setOutil(o);
-    if (o !== 'formes' && o !== 'selectionner' && o !== 'droite' && o !== 'angle') setSelection(null);
+    if (o !== 'formes' && o !== 'selectionner' && o !== 'droite' && o !== 'angle' && o !== 'construire') setSelection(null);
     if (o !== 'selectionner') setChoixMultiple(false);
   };
   const supprimerChoisis = () => {
@@ -614,7 +614,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
               setGrasTexte(!!t.gras);
               setSoulignTexte(!!t.souligne);
             }}
-            selectionId={outilSelection && selection?.page === i && selection.ids.length === 1 ? selection.ids[0] : null}
+            selectionId={(outilSelection || outil === 'construire') && selection?.page === i && selection.ids.length === 1 ? selection.ids[0] : null}
             selectionIds={outilSelection && selection?.page === i ? selection.ids : []}
             choixMultiple={choixMultiple}
             ordreModifier={ordreModifier}

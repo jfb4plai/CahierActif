@@ -786,6 +786,13 @@ export function PageVue(p: Props) {
       p.onCommit(gomme);
     }
   };
+  // Construction validée : la droite qu'elle ajoute est choisie, ses poignées de longueur sont tout de suite à portée.
+  const validerConstruction = (apres: CahierDoc) => {
+    const avant = new Set(p.doc.pages[p.pageIndex].objets.map(o => o.id));
+    const neuve = apres.pages[p.pageIndex].objets.find(o => o.type === 'droite' && !avant.has(o.id));
+    p.onCommit(apres);
+    if (neuve) p.onSelection([neuve.id]);
+  };
   const construire = (q: Point) => {
     const c = p.construire.choix;
     const encre = { couleur: p.couleur, epaisseur: p.epaisseur, marques: p.construire.marques };
@@ -795,7 +802,7 @@ export function PageVue(p: Props) {
       const proche = objets.find(o => o.type === 'point' && Math.hypot(o.x - q.x, o.y - q.y) <= 3);
       const suite = construireParPoint(p.doc, p.pageIndex, c, ref, proche?.type === 'point' ? { x: proche.x, y: proche.y } : aimante(q), encre);
       if (!suite) { setEnConstruction({ ref: ref.id, message: 'Ce point est sur la droite : toucher un point à côté.' }); return; }
-      p.onCommit(suite);
+      validerConstruction(suite);
       setEnConstruction(null);
       return;
     }
@@ -809,7 +816,7 @@ export function PageVue(p: Props) {
       setEnConstruction({ ref: cible.id, message: 'Toucher maintenant le point de passage.' });
       return;
     }
-    p.onCommit(construireSur(p.doc, p.pageIndex, c, cible, encre));
+    validerConstruction(construireSur(p.doc, p.pageIndex, c, cible, encre));
     setEnConstruction(null);
   };
 
@@ -1147,7 +1154,7 @@ export function PageVue(p: Props) {
 
   // Poignées sur la forme sélectionnée (retrouvée par son id dans la scène).
   const surFormes = p.outil === 'formes';
-  const surSelection = surFormes || p.outil === 'selectionner' || p.outil === 'droite' || p.outil === 'angle';
+  const surSelection = surFormes || p.outil === 'selectionner' || p.outil === 'droite' || p.outil === 'angle' || p.outil === 'construire';
   const selectionnee = surSelection && p.selectionId ? objetsAffiches.find(o => o.id === p.selectionId) : undefined;
   const formeSelectionnee = selectionnee?.type === 'forme' ? selectionnee : undefined;
   const droiteSelectionnee = selectionnee?.type === 'droite' ? selectionnee : undefined;
@@ -1266,7 +1273,8 @@ export function PageVue(p: Props) {
           )}
           {droiteSelectionnee && (
             <Layer>
-              {(['a', 'b'] as const).map(cle => (
+              {/* Outil Construire : seulement la longueur ; les points définissent la construction et ne se déplacent pas ici. */}
+              {p.outil !== 'construire' && (['a', 'b'] as const).map(cle => (
                 <Circle key={cle} name="poignee-droite" x={droiteSelectionnee[cle].x} y={droiteSelectionnee[cle].y} radius={3.5}
                   fill="#ffffff" stroke="#0f6e56" strokeWidth={0.6} draggable
                   onDragMove={e => majPoignee(cle, e.target, droiteSelectionnee.id)}
