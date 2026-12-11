@@ -74,6 +74,8 @@
     <li><a href="#eleve">Pour l'élève</a></li>
     <li><a href="#dossiers">Dossiers et sous-dossiers</a></li>
     <li><a href="#enseignant">Pour l'enseignant</a></li>
+    <li><a href="#profils">Profils de réglages</a></li>
+    <li><a href="#prediction">Prédiction de mots</a></li>
     <li><a href="#limites">Ce que l'outil ne fait pas</a></li>
     <li><a href="#credits">Crédits</a></li>
   </ul>
@@ -83,7 +85,7 @@
 
 <p>CahierActif est une application qui s'ouvre dans le navigateur d'une tablette ou d'un ordinateur. Elle aide l'élève qui écrit ou trace difficilement à travailler sur une fiche numérique : écrire, dessiner, poser une opération, tracer avec une règle. Elle compense le geste. Elle ne vérifie rien et ne propose aucune réponse.</p>
 
-<div class="note"><strong>Gratuit, sans compte.</strong> Les documents restent sur l'appareil. Le code de l'application ne contient aucun envoi de document ou de donnée vers un serveur (recherche faite dans le code le 26/11/2026).</div>
+<div class="note"><strong>Gratuit, sans compte.</strong> Les documents restent sur l'appareil. Le code de l'application ne contient aucun envoi de document ou de donnée vers un serveur (recherche refaite dans le code le 11/12/2026). Seul échange : l'application télécharge ses propres fichiers, dont les listes de mots de la prédiction, depuis son site.</div>
 
 <!-- ===================== INSTALLATION ===================== -->
 <h2 id="installation">Installer l'application</h2>
@@ -262,6 +264,7 @@
     <li><span class="bouton">Interligne</span> : Serré (1), Normal (1,5) ou Large (2).</li>
     <li><span class="bouton">Retrait</span> : décale d'environ 1 cm la première ligne de chaque paragraphe. Un paragraphe commence après chaque saut de ligne (touche Entrée).</li>
     <li>Au secondaire : <span class="bouton">Gras</span> et <span class="bouton">Souligné</span>. Le soulignement est un trait continu sous chaque ligne, d'un bout à l'autre du texte.</li>
+    <li>Pour mettre en forme quelques mots seulement : les sélectionner dans la zone de texte, puis choisir la couleur, <span class="bouton">Gras</span> ou <span class="bouton">Souligné</span>. Sans mots sélectionnés, le choix vaut pour tout le bloc.</li>
     <li>Ces choix valent pour le texte en cours d'écriture et pour les prochains textes (outil <span class="bouton">Texte</span>), ou pour les textes choisis (outil <span class="bouton">Sélectionner</span>).</li>
     <li>Pendant l'écriture, le retrait ne se voit que sur la première ligne du texte. Une fois le texte validé, il s'affiche sur chaque paragraphe, comme dans le PDF exporté.</li>
   </ul>
@@ -271,6 +274,7 @@
     <li><span class="bouton">Droite</span> : choisir en bas de la page <span class="bouton">Droite</span>, <span class="bouton">Demi-droite</span> ou <span class="bouton">Segment</span>, puis toucher deux points. Chaque point est marqué d'un point plein, deux fois plus gros que le trait.</li>
     <li>La droite passe par les deux points et continue de chaque côté. La demi-droite commence au premier point et passe par le deuxième. Droite et demi-droite s'arrêtent à 3 cm des bords de la page (sauf pour rejoindre un point posé plus près du bord). Le segment va d'un point à l'autre.</li>
     <li>Segment, longueur imposée : écrire la valeur dans <span class="bouton">Longueur (cm)</span> (de 0,5 à 40), puis toucher le premier point et un deuxième pour la direction. Case vide : longueur libre. <span class="bouton">Afficher la longueur</span> écrit la mesure à côté du segment. La mesure est exacte sur papier si la page est imprimée à 100 %.</li>
+    <li>Raccourcir une droite ou une demi-droite : la sélectionner ; un losange orange apparaît au bout. Le glisser le long du trait : le trait se raccourcit.</li>
     <li>Pour changer un tracé existant (type, longueur, mesure) : <span class="bouton">Sélectionner</span>, toucher le tracé, puis utiliser les mêmes boutons. Pour la longueur, valider avec la touche Entrée.</li>
     <li>Pour une croix à la place du point : choisir <span class="bouton">Croix</span> à côté de « Marque des points » (en bas de la page). Le choix vaut pour les nouvelles droites. Pour changer une droite déjà tracée : <span class="bouton">Sélectionner</span>, toucher la droite, puis choisir <span class="bouton">Point</span> ou <span class="bouton">Croix</span>. Les droites tracées avant cette mise à jour gardent leur croix.</li>
     <li><span class="bouton">Angle</span> : toucher le sommet, puis un point sur chaque côté. Un petit arc de cercle est tracé à l'intérieur de l'angle.</li>
@@ -278,9 +282,61 @@
     <li>Angle droit : quand l'angle mesure 90° (à 1,5° près), l'arc est remplacé par la marque belge : un petit angle droit (deux traits perpendiculaires) posé à l'intérieur de l'angle, parallèle aux côtés, sans les toucher. Ce n'est pas le petit carré fermé de la marque française.</li>
     <li><span class="bouton">Plus de 180°</span> : marque l'angle de l'autre côté des deux côtés (un angle rentrant, entre 180° et 360°). L'arc passe alors par l'extérieur et la mesure affichée est celle de ce grand angle. Le bouton vaut pour les nouveaux angles ou pour l'angle choisi avec <span class="bouton">Sélectionner</span>.</li>
     <li><span class="bouton">Afficher la mesure</span> : écrit la mesure de l'angle en degrés, à l'intérieur de l'angle. Le bouton est éteint au départ : mesurer d'abord avec le <span class="bouton">Rapporteur</span>, puis l'allumer pour vérifier. Il vaut pour les nouveaux angles ou pour l'angle choisi avec <span class="bouton">Sélectionner</span>.</li>
-    <li><span class="bouton">Repère</span> (secondaire) : chaque axe se termine par une flèche vers les valeurs croissantes (à droite pour x, en haut pour y). L'origine (0 ; 0) se place sur un coin de carré. Sur une page vierge sans fond, un quadrillage est ajouté (5 mm pour une unité de 5 mm, sinon 1 cm). Un PDF ou une photo garde sa page telle quelle.</li>
+    <li><span class="bouton">Repère</span> (secondaire) : chaque axe se termine par une flèche vers les valeurs croissantes (à droite pour x, en haut pour y). L'origine (0 ; 0) se place sur un coin de carré. Sur une page vierge sans fond, un quadrillage est ajouté (5 mm pour une unité de 5 mm, sinon 1 cm). Un PDF ou une photo garde sa page telle quelle. Pour poser des points, toucher le repère : un panneau réduit à une barre s'affiche (<span class="bouton">Points et droites</span> l'ouvre, <span class="bouton">Placer en haut</span> ou <span class="bouton">Placer en bas</span> le déplace pour dégager le repère, <span class="bouton">Terminé</span> le ferme). Relier deux points par une droite est replié par défaut.</li>
   </ul>
   <div class="note">Avec une tablette et un stylet, le doigt ne trace plus dès que le stylet a touché l'écran. Le doigt sert alors à faire défiler la page. La paume posée n'écrit pas.</div>
+</section>
+
+<section class="carte" aria-labelledby="mots">
+  <h3 id="mots">Écrire avec les mots proposés (si l'adulte l'a activé)</h3>
+  <p>Cette aide n'apparaît que si l'adulte l'a allumée dans les Réglages. Elle sert quand on écrit au clavier avec l'outil <span class="bouton">Texte</span>.</p>
+  <ol>
+    <li>Écrire au moins 2 lettres d'un mot.</li>
+    <li>Regarder les mots proposés au-dessus du clavier (5 au maximum, numérotés).</li>
+    <li>Toucher le mot voulu. Il remplace le mot en cours, et un espace est ajouté.</li>
+  </ol>
+  <ul>
+    <li>Au clavier physique : <strong>Alt</strong> et un chiffre de 1 à 5.</li>
+    <li>On peut écrire comme on entend : « fotograf » propose « photographie ». Une lettre en trop ou manquante est aussi comprise : « mnager » propose « manger ».</li>
+    <li>Rien ne s'écrit tout seul. Ne rien toucher : le mot reste comme écrit.</li>
+    <li>Le mot « Examen » à gauche de la barre rappelle que l'adulte a retiré une partie de l'aide.</li>
+  </ul>
+  <h4>Relire son texte</h4>
+  <ol>
+    <li>Toucher <span class="bouton">Relire</span> dans la barre (le texte ne doit pas être vide).</li>
+    <li>Un mot est surligné. La barre dit : « se prononce comme » et montre d'autres mots.</li>
+    <li>Toucher le bon mot pour remplacer, ou <span class="bouton">Garder « mot »</span> pour passer au suivant.</li>
+    <li><span class="bouton">Précédent</span> revient en arrière. <span class="bouton">Fermer</span> arrête la relecture.</li>
+  </ol>
+  <div class="note">L'application ne sait pas quel mot est faux : elle ne lit pas la phrase. Elle montre les mots qui se prononcent pareil (son / sont, a / à, mange / mangent), et c'est toi qui choisis. Beaucoup de mots peuvent être signalés. C'est normal.</div>
+</section>
+
+<section class="carte" aria-labelledby="maths2">
+  <h3 id="maths2">Fraction, tableau, calculatrice</h3>
+  <h4>Fraction (à partir de P3)</h4>
+  <ol>
+    <li>Toucher <span class="bouton">Fraction</span>, puis la page.</li>
+    <li>Écrire le numérateur (en haut), puis le dénominateur (en bas).</li>
+    <li>Appuyer sur Entrée (ou Échap) pour finir.</li>
+  </ol>
+  <h4>Tableau (à partir de P3)</h4>
+  <ol>
+    <li>Toucher <span class="bouton">Tableau</span>, puis la page.</li>
+    <li>Écrire le nombre de <strong>Lignes</strong> (de 1 à 30, titres compris) et de <strong>Colonnes</strong> (de 1 à 12).</li>
+    <li>Toucher <span class="bouton">Poser le tableau</span>.</li>
+    <li>Toucher une case pour écrire dedans.</li>
+    <li>Si besoin : <span class="bouton">Ajouter une ligne</span>, <span class="bouton">Retirer cette ligne</span>, <span class="bouton">Ajouter une colonne</span>, <span class="bouton">Retirer cette colonne</span>.</li>
+    <li>Toucher <span class="bouton">Terminé</span>.</li>
+  </ol>
+  <p>Le tableau apparaît dans le PDF exporté.</p>
+  <h4>Calculatrice</h4>
+  <ul>
+    <li>Toucher <span class="bouton">Calculatrice</span> : une fenêtre se pose sur la page. Elle ne pose rien sur la page.</li>
+    <li>Elle fait les quatre opérations et les pourcentages, avec la virgule. Les touches du clavier marchent aussi.</li>
+    <li>Pour la fermer : <span class="bouton">Fermer</span> ou la touche Échap.</li>
+    <li>C'est le seul outil qui calcule. L'adulte peut la cacher dans les Réglages.</li>
+  </ul>
+  <p>Au secondaire, l'outil <span class="bouton">Expression</span> permet d'écrire une expression mathématique avec le clavier mathématique.</p>
 </section>
 
 <section class="carte" aria-labelledby="e3">
@@ -402,7 +458,7 @@
     <li><span class="bouton">Loupe</span> : un cercle agrandit ce qu'il recouvre. Le glisser pour le déplacer. Choisir ×2, ×3 ou ×4. Pendant qu'on la déplace, l'image est un peu floue ; dès qu'elle s'arrête, le PDF et les annotations sont redessinés à la taille de la loupe et deviennent nets. La loupe est translucide : on devine la page dessous.</li>
     <li><span class="bouton">Cache-ligne</span> : la page est cachée sauf 1 à 3 lignes. Glisser la partie sombre pour descendre d'une ligne à l'autre. Les boutons <span class="bouton">Monter</span> et <span class="bouton">Descendre</span> font la même chose.</li>
   </ul>
-  <p>Pour écrire sur une page quadrillée ou à lignes : ouvrir <span class="bouton">Plus d'options</span>, puis choisir le fond de la page (quadrillé 5 mm, quadrillé 1 cm, Seyes ou pointé).</p>
+  <p>Pour écrire sur une page quadrillée ou à lignes : choisir <span class="bouton">Fond</span> à droite, au-dessus de la page (chaque page a son fond), ou ouvrir <span class="bouton">Plus d'options</span>. Fonds : quadrillé 5 mm, quadrillé 1 cm, Seyes ou pointé.</p>
 </section>
 
 <section class="carte" aria-labelledby="e6">
@@ -431,7 +487,7 @@
 
 <section class="carte" aria-labelledby="p2">
   <h3 id="p2">Les réglages, à faire une fois par élève</h3>
-  <p>Ouvrir <span class="bouton">Réglages</span> en haut de la première page.</p>
+  <p>Ouvrir <span class="bouton">Réglages</span> en haut de la première page, ou depuis un document avec le bouton <span class="bouton">Réglages</span> du bandeau au-dessus de la page (le travail est enregistré). En bas de l'écran, <span class="bouton">Valider</span> garde les choix et ramène au document ; <span class="bouton">Annuler</span> revient sans rien changer (absent au tout premier lancement).</p>
   <div class="defilement">
   <table>
     <thead><tr><th scope="col">Réglage</th><th scope="col">Ce qu'il change</th></tr></thead>
@@ -441,6 +497,10 @@
       <tr><th scope="row">Côté de la colonne d'outils</th><td>À gauche pour écrire de la main droite, à droite pour écrire de la main gauche : la main qui écrit ne cache pas les outils.</td></tr>
       <tr><th scope="row">Lissage du trait</th><td>Aucun, Léger ou Fort. Adoucit les tremblements du stylo et du surligneur libre. Un lissage fort arrondit les petits détails des lettres. Par défaut : aucun.</td></tr>
       <tr><th scope="row">Aimantation à la grille</th><td>Sur un fond quadrillé, Seyes ou pointé, les droites, formes, textes et opérations s'accrochent à la ligne la plus proche. Le trait à main levée n'est pas concerné. Par défaut : désactivée.</td></tr>
+      <tr><th scope="row">Suggestions de géométrie</th><td>Avec l'outil Redressé, l'application peut proposer un cercle, des parallèles ou une figure à partir de points. Rien n'est tracé sans toucher un bouton. À couper quand l'exercice consiste à construire soi-même. Par défaut : proposées.</td></tr>
+      <tr><th scope="row">Prédiction de mots</th><td>Voir <a href="#prediction">Prédiction de mots</a>. Par défaut : désactivée.</td></tr>
+      <tr><th scope="row">Outils affichés</th><td>Chaque niveau a ses outils par défaut. Cocher un outil pour l'ajouter, décocher pour le cacher, même s'il n'est pas prévu pour ce niveau (Calculatrice, Tableau, Fraction, Repère, blocs de géométrie…). <span class="bouton">Remettre les outils par défaut du niveau</span> annule les choix. Moins d'outils = moins de distraction.</td></tr>
+      <tr><th scope="row">Profils de réglages</th><td>Voir <a href="#profils">Profils de réglages</a>.</td></tr>
       <tr><th scope="row">Mode verrouillé</th><td>Voir ci-dessous.</td></tr>
     </tbody>
   </table>
@@ -460,6 +520,66 @@
   <div class="attention"><strong>Limite.</strong> Le code évite les erreurs et les jeux. Il ne protège pas contre quelqu'un qui efface les données du site : tout reste dans le navigateur de l'appareil. Une application web ne peut pas empêcher la fermeture du navigateur. Le travail est enregistré en continu, donc rien ne se perd.</div>
 </section>
 
+<section class="carte" aria-labelledby="profils">
+  <h3 id="profils">Profils de réglages</h3>
+  <p>Un profil garde un ensemble d'options sous un nom : niveau, outils affichés, lissage, aimantation, suggestions de géométrie, prédiction de mots. Un document peut y être lié : les options s'appliquent à chaque ouverture, sans tout resélectionner.</p>
+  <p>Ne font pas partie d'un profil : le côté de la colonne d'outils et l'appareil utilisé. Ils restent propres à chaque appareil.</p>
+  <h4>Créer un profil</h4>
+  <ol>
+    <li>Ouvrir <span class="bouton">Réglages</span> et choisir les options voulues.</li>
+    <li>Dans « Profils de réglages », écrire la <strong>Matière</strong> et le <strong>Chapitre</strong> (obligatoires). Exemple : Math, Fractions.</li>
+    <li>Au besoin : une <strong>Évaluation</strong> (exemple : Interro 2, Examen de Noël) ; un <strong>prénom ou code</strong> (exemple : Léa, ou E4). Sur un appareil d'élève, le prénom est inutile.</li>
+    <li>Toucher <span class="bouton">Enregistrer les options ci-dessus comme profil</span>. Le profil est gardé tout de suite, sans attendre <span class="bouton">Valider</span>.</li>
+  </ol>
+  <p>Un profil du même nom est remplacé. Exemple d'usage : un profil « Math, Fractions » avec la prédiction, et un profil « Math, Fractions, Interro 2 » identique sans prédiction pour le contrôle.</p>
+  <h4>Gérer les profils</h4>
+  <ul>
+    <li><span class="bouton">Reprendre ces options</span> : remet les options du profil dans les Réglages. Toucher <span class="bouton">Valider</span> pour les garder sur l'appareil.</li>
+    <li><span class="bouton">Exporter</span> : enregistre le profil dans un fichier <strong>.profils.json</strong>. <span class="bouton">Exporter tous les profils</span> : un seul fichier pour tous.</li>
+    <li><span class="bouton">Reprendre un fichier de profils</span> : lit un fichier reçu. Les profils s'ajoutent ; un profil du même nom est remplacé.</li>
+    <li><span class="bouton">Supprimer</span> : retire le profil. Les documents qui l'utilisent gardent leur copie.</li>
+  </ul>
+  <h4>Lier un profil à un document</h4>
+  <ol>
+    <li>Ouvrir le document.</li>
+    <li>Ouvrir <span class="bouton">Plus d'options</span>.</li>
+    <li>Choisir le profil dans « Profil de réglages ». <span class="bouton">Aucun</span> remet les réglages de l'appareil.</li>
+  </ol>
+  <p>Une pastille « Profil : … » s'affiche en haut du document. Changer de profil n'entre pas dans <span class="bouton">Annuler</span> et <span class="bouton">Rétablir</span>.</p>
+  <p><strong>Préparer l'appareil d'un élève :</strong> exporter le profil, l'envoyer à l'élève, puis « Reprendre un fichier de profils » sur son appareil, et lier ses documents au profil.</p>
+  <div class="attention">Si le profil est modifié sur l'appareil, les documents liés suivent la nouvelle version. S'il est supprimé, le document garde la copie des options qu'il avait. Le nom du profil se retrouve dans le fichier exporté : éviter d'y écrire un nom de famille.</div>
+</section>
+
+<section class="carte" aria-labelledby="prediction">
+  <h3 id="prediction">Prédiction de mots</h3>
+  <p>Pendant l'écriture d'un texte avec l'outil <span class="bouton">Texte</span>, l'application propose des mots au-dessus du clavier. L'élève touche le mot voulu : rien ne s'écrit sans son geste. Fonctionne sans internet, tout se calcule sur l'appareil.</p>
+  <p><strong>Activer :</strong> <span class="bouton">Réglages</span>, rubrique « Prédiction de mots », case <span class="bouton">Proposer des mots</span>. Désactivée par défaut. Se règle aussi par profil.</p>
+  <h4>Comment elle trouve un mot</h4>
+  <ul>
+    <li><strong>Début du mot</strong> : « enf » propose enfant, enfance. Les accents ne sont pas exigés.</li>
+    <li><strong>Prononciation</strong> : « fotograf » propose photographie. L'application transforme ce qui est écrit en sons et cherche les mots qui sonnent pareil.</li>
+    <li><strong>Lettres en trop, manquantes ou inversées</strong> : « mnager » propose manger.</li>
+  </ul>
+  <p>Les propositions arrivent dès 2 lettres, 5 au maximum. Elles viennent d'environ 16 000 mots du primaire (ManuLemme, VOB) et de leurs formes conjuguées ou accordées (Lexique 4.15). Les mots du vocabulaire orthographique de base sont favorisés.</p>
+  <h4>Mode examen</h4>
+  <p>Pour une évaluation, cocher <span class="bouton">Mode examen</span> : l'adulte choisit ce qui est retiré.</p>
+  <ul>
+    <li><strong>Couper les propositions par la prononciation</strong> : « fotograf » ne propose plus « photographie » (coché par défaut).</li>
+    <li><strong>Couper la correction des fautes de lettres</strong> : « mnager » ne propose plus « manger ».</li>
+    <li>Pour retirer toute aide à l'orthographe : cocher les deux. Les propositions à partir des premières lettres tapées restent toujours disponibles.</li>
+    <li>Si aucune case n'est cochée, le mode examen n'a aucun effet : l'application l'indique.</li>
+    <li>Sans le <a href="#p4">mode verrouillé</a>, l'élève peut décocher ce réglage : l'application l'indique aussi.</li>
+  </ul>
+  <h4>Relire</h4>
+  <p>Le bouton <span class="bouton">Relire</span> est dans la barre de propositions. Il parcourt le texte, écrit ou collé, et s'arrête sur chaque mot qui se prononce comme un autre. L'élève remplace ou garde. Il n'apparaît que si la prédiction est active ; en mode examen, il disparaît quand la prononciation est coupée.</p>
+  <h4>Ce qu'il faut savoir</h4>
+  <ul>
+    <li>L'aide ne lit pas la phrase : « sans » et « sens » sont classés selon leur fréquence, pas selon le contexte. « Relire » signale donc beaucoup de mots (8 sur 11 dans un texte d'essai).</li>
+    <li>Les mesures de justesse ont été faites sur des fautes fabriquées, pas sur de vraies productions d'élèves. La vitesse est mesurée sur un ordinateur récent, pas sur un Chromebook.</li>
+    <li>Décider selon la compétence évaluée : dans une dictée ou un exercice d'orthographe, l'aide remplace ce qu'on évalue. Dans la rédaction d'un texte qui défend une idée, elle retire un obstacle. Le mode examen et les profils servent à retirer l'aide quand elle remplacerait la compétence.</li>
+  </ul>
+</section>
+
 <section class="carte" aria-labelledby="p5">
   <h3 id="p5">Données et vie privée</h3>
   <ul>
@@ -476,7 +596,8 @@
 <ul>
   <li>Il ne corrige pas et ne calcule pas : l'élève fait le raisonnement.</li>
   <li>Il ne reconnaît pas l'écriture à la main.</li>
-  <li>Il ne lit pas le document à voix haute et ne permet pas la dictée vocale. Ce n'est pas encore prévu.</li>
+  <li>Il ne lit pas le document à voix haute et n'a pas de dictée vocale intégrée. Sur ordinateur, un outil de dictée installé à part (par exemple Handy ou VolubilActif) colle le texte à l'endroit du curseur, et la zone <span class="bouton">Texte</span> accepte le texte collé. Cette combinaison n'a pas été essayée. Sur tablette, ces deux outils n'existent pas.</li>
+  <li>La prédiction de mots ne lit pas la phrase : voir <a href="#prediction">Prédiction de mots</a>.</li>
   <li>Il ne lit pas le texte d'une photo ou d'un PDF scanné (pas de reconnaissance de texte).</li>
   <li>La barre P1-P2 n'a ni instruments, ni loupe, ni cache-ligne.</li>
   <li>Le cache-ligne et la loupe recouvrent ce qu'on voudrait écrire dessous : les déplacer d'abord.</li>
@@ -484,13 +605,14 @@
 </ul>
 
 <div class="attention">
-  <strong>État des essais (26/11/2026).</strong> L'application a été essayée à la souris dans un navigateur dont la fenêtre imite une tablette, par son auteur. Les instruments et la rotation à deux doigts ont aussi été essayés avec des gestes simulés. <strong>Elle n'a pas encore été essayée sur une vraie tablette avec un stylet, ni par un élève.</strong> Les retours de terrain sont bienvenus.
+  <strong>État des essais (26/11/2026, mode d'emploi mis à jour le 11/12/2026).</strong> L'application a été essayée à la souris dans un navigateur dont la fenêtre imite une tablette, par son auteur. Les instruments et la rotation à deux doigts ont aussi été essayés avec des gestes simulés. <strong>Elle n'a pas encore été essayée sur une vraie tablette avec un stylet, ni par un élève.</strong> La prédiction de mots et la relecture ont été mesurées sur des fautes fabriquées, pas avec des élèves. Les retours de terrain sont bienvenus.
 </div>
 
 <h2 id="credits">Crédits</h2>
 <p>Prédiction de mots (rubrique « Prédiction de mots » des Réglages) :</p>
 <ul>
-  <li><strong>Lexique 4.15</strong> : les informations sur les mots (nature, fréquence d'usage, lemmes) viennent de la base <a href="http://www.lexique.org/">Lexique</a> 4.15 de Boris New, Christophe Pallier et leurs collègues, sous licence CC BY-SA.</li>
+  <li><strong>ManuLemme</strong> (Manulex) : mots, fréquences et prononciations viennent de <a href="http://www.manulex.org/">ManuLemme</a>, de Bernard Lété, Liliane Sprenger-Charolles et Pascale Colé (utilisation autorisée pour des applications éducatives non commerciales). Niveaux du VOB (vocabulaire orthographique de base, Fédération Wallonie-Bruxelles). Compilation : outil PhonoActif.</li>
+  <li><strong>Lexique 4.15</strong> : les informations sur les mots (nature, fréquence d'usage, lemmes) viennent de la base <a href="http://www.lexique.org/">Lexique</a> 4.15 de Boris New, Christophe Pallier et leurs collègues, sous licence CC BY-SA 4.0. Les formes conjuguées et accordées du fichier de l'application en sont extraites et adaptées (sélection, fréquence recalculée par mot, format compact) ; ce fichier est redistribué sous la même licence.</li>
   <li><strong>Manulex</strong> : les fréquences des mots dans les manuels scolaires viennent de <a href="http://www.manulex.org/">Manulex</a>, de Bernard Lété, Liliane Sprenger-Charolles et Pascale Colé.</li>
 </ul>
 
