@@ -1,5 +1,6 @@
 // COPIE de predicteur-mots/predicteur-core/src/predire.ts : ne pas modifier ici.
 // Modifier la source puis relancer : node scripts/synchroniser-cahieractif.mjs
+import { estBloque } from './blocage.ts';
 import { distancePrefixe } from './distance.ts';
 import { cleSonore, coutSubstitutionPhonetique } from './g2p.ts';
 import { creerEntree, type Entree, type Lexique } from './lexique.ts';
@@ -49,6 +50,13 @@ export interface OptionsPrediction {
   floue?: boolean;
   /** Nombre minimal de lettres tapées avant de proposer. Défaut 2. */
   minLettres?: number;
+  /**
+   * Vocabulaire du chapitre, valable pour cet appel seulement : prioritaire, et proposé même absent du lexique.
+   * Passer le même tableau d'un appel à l'autre évite de le préparer à nouveau.
+   */
+  motsEnseignant?: readonly string[];
+  /** Mots à ne jamais proposer (l'emportent sur tout le reste). */
+  motsBloques?: readonly string[];
 }
 
 export interface ConfigPredicteur {
@@ -127,7 +135,29 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
     return bas;
   };
 
-  const origineDe = (e: Entree): Origine => origines.get(e) ?? 'lexique';
+  // Listes passées à l'appel : préparées une fois par tableau, jamais ajoutées au prédicteur.
+  const inconnus = new Map<string, Entree>();
+  const listes = new WeakMap<readonly string[], { toutes: Set<Entree>; horsLexique: Entree[] }>();
+  const preparer = (mots: readonly string[]): { toutes: Set<Entree>; horsLexique: Entree[] } => {
+    let l = listes.get(mots);
+    if (l) return l;
+    const toutes = new Set<Entree>();
+    const horsLexique = new Set<Entree>();
+    for (const brut of mots) {
+      const m = brut.trim().toLowerCase();
+      if (!m) continue;
+      let e = index.get(m);
+      if (!e) {
+        e = inconnus.get(m) ?? creerEntree(m, FREQ_MOT_AJOUTE);
+        inconnus.set(m, e);
+        horsLexique.add(e);
+      }
+      toutes.add(e);
+    }
+    l = { toutes, horsLexique: [...horsLexique] };
+    listes.set(mots, l);
+    return l;
+  };
   const bonusOrigine = (o: Origine): number => (o === 'enseignant' ? BONUS_ENSEIGNANT : o === 'perso' ? BONUS_PERSO : 0);
 
   return {
@@ -143,6 +173,8 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
       const lettres = lettresSeules(saisie.motEnCours);
       if (lettres.length < minLettres) return [];
 
+      const liste = options.motsEnseignant?.length ? preparer(options.motsEnseignant) : null;
+      const origineDe = (e: Entree): Origine => (liste?.toutes.has(e) ? 'enseignant' : origines.get(e) ?? 'lexique');
       const retenus = new Map<Entree, { score: number; source: Source }>();
       const proposer = (e: Entree, score: number, source: Source): void => {
         const actuel = retenus.get(e);
@@ -166,6 +198,10 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
         proposer(triees[k], base(triees[k]) + BONUS_PREFIXE, 'prefixe');
       }
 
+      for (const e of liste?.horsLexique ?? []) {
+        if (e.ortho.startsWith(lettres)) proposer(e, base(e) + BONUS_PREFIXE, 'prefixe');
+      }
+
       // 2. approximations : phonétique et/ou fautes d'orthographe
       // Trois lectures de ce qui est tapé : mot encore en cours, mot fini, mot fini avec n/m final prononcé ("sèn" -> scène).
       const clesSaisie = phonetiqueActive
@@ -174,7 +210,7 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
       const dPhon = phonetiqueActive ? Math.max(...clesSaisie.map((c) => maxPhonetique(c.length))) : -1;
       const dFloue = plancheFloue ? maxFloue(lettres.length) : 0;
       if (dPhon >= 0 || dFloue > 0) {
-        for (const e of entrees) {
+        for (const e of liste?.horsLexique.length ? [...entrees, ...liste.horsLexique] : entrees) {
           if (dPhon >= 0 && (!e.flechie || clesSaisie.some((c) => c[0] === e.cles[0][0] || c[0] === e.cles[e.cles.length - 1][0]))) {
             let meilleur = -Infinity;
             for (const c of clesSaisie) {
@@ -201,7 +237,8 @@ export function creerPredicteur(config: ConfigPredicteur): Predicteur {
 
       const majuscule = /^\p{Lu}/u.test(saisie.motEnCours);
       const saisieMin = saisie.motEnCours.toLowerCase();
-      const classes = [...retenus.entries()].sort(
+      const bloque = estBloque(options.motsBloques);
+      const classes = [...retenus.entries()].filter(([e]) => !bloque(e.mot)).sort(
         (x, y) => y[1].score - x[1].score || y[0].freq - x[0].freq || x[0].mot.length - y[0].mot.length,
       );
       let choix = classes.slice(0, max);

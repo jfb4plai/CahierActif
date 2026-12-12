@@ -1,5 +1,6 @@
 // COPIE de predicteur-mots/predicteur-core/src/relire.ts : ne pas modifier ici.
 // Modifier la source puis relancer : node scripts/synchroniser-cahieractif.mjs
+import { estBloque } from './blocage.ts';
 import type { Entree, Lexique } from './lexique.ts';
 
 export interface MotAVerifier {
@@ -16,6 +17,8 @@ export interface OptionsRelecture {
   maxAlternatives?: number;
   /** Une alternative doit représenter au moins cette part des emplois des deux mots réunis. Défaut 0,1. */
   partMinimale?: number;
+  /** Mots à ne jamais montrer comme alternative (orthographe évaluée). */
+  motsBloques?: readonly string[];
 }
 
 export interface Relecteur {
@@ -51,7 +54,9 @@ export function creerRelecteur(lexique: Lexique): Relecteur {
     const part = o.partMinimale ?? 0.1;
     const trouves = new Set<Entree>();
     for (const c of e.clesReelles ?? []) for (const a of parCle.get(c) ?? []) if (a !== e) trouves.add(a);
+    const bloque = estBloque(o.motsBloques);
     return [...trouves]
+      .filter((a) => !bloque(a.mot))
       .filter((a) => poids(a) / (poids(a) + poids(e) || 1) >= part)
       .sort((x, y) => poids(y) - poids(x) || x.mot.length - y.mot.length)
       .slice(0, max)

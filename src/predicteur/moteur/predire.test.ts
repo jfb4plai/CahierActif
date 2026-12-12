@@ -146,3 +146,31 @@ test('un mot qui se prononce exactement comme la saisie passe devant les débuts
   const r = mots(creerPredicteur({ lexique: lex }).predire({ motEnCours: 'move' }, { max: 3 }));
   assert.equal(r.includes('mauve'), true);
 });
+
+const lexVoc = construireLexique(['colère', 'côte', 'cote', 'artère', 'artères', 'contestera', 'collecteur'].map((mot) => ({ mot, freq: 10 })));
+const pv = creerPredicteur({ lexique: lexVoc });
+const voc = (s: string, o = {}) => mots(pv.predire({ motEnCours: s }, o));
+
+test('mots enseignant passés à l’appel : proposés, sans rester ensuite', () => {
+  const o = { motsEnseignant: ['cholestérol'] };
+  assert.ok(voc('cholest', o).includes('cholestérol'));
+  assert.ok(voc('colestér', o).includes('cholestérol'));
+  assert.equal(pv.predire({ motEnCours: 'cholest' }, o).find((x) => x.mot === 'cholestérol')?.origine, 'enseignant');
+  assert.ok(!voc('cholest').includes('cholestérol'));
+});
+
+test('mots bloqués : ni le mot ni son pluriel, avec majuscule ou sans accent', () => {
+  const o = { motsBloques: ['artère'] };
+  for (const s of ['arte', 'Arte', 'artere', 'artères']) {
+    const r = voc(s, o).map((m) => m.toLowerCase());
+    assert.ok(!r.includes('artère') && !r.includes('artères'), s);
+  }
+});
+
+test('mots bloqués : l’accent distingue les mots', () => {
+  assert.ok(voc('cot', { motsBloques: ['côte'] }).includes('cote'));
+});
+
+test('un mot à la fois enseignant et bloqué est bloqué', () => {
+  assert.ok(!voc('cholest', { motsEnseignant: ['cholestérol'], motsBloques: ['cholestérol'] }).includes('cholestérol'));
+});

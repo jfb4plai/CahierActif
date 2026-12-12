@@ -45,3 +45,9 @@ test('relire : positions, majuscule conservée, mots sans alternative absents', 
   assert.equal(t.slice(res[0].debut, res[0].fin), 'Son');
   assert.equal(t.slice(res[1].debut, res[1].fin), 'est');
 });
+
+test('relecture : une alternative bloquée disparaît, et le mot sans autre choix n’est plus signalé', () => {
+  const r = creerRelecteur(lex);
+  assert.deepEqual(r.relire('son', { motsBloques: ['sont'], partMinimale: 0.001 })[0].alternatives, ['sons']);
+  assert.deepEqual(r.relire('son', { motsBloques: ['sont', 'sons'], partMinimale: 0.001 }), []);
+});
