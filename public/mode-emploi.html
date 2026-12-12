@@ -85,7 +85,7 @@
 
 <p>CahierActif est une application qui s'ouvre dans le navigateur d'une tablette ou d'un ordinateur. Elle aide l'élève qui écrit ou trace difficilement à travailler sur une fiche numérique : écrire, dessiner, poser une opération, tracer avec une règle. Elle compense le geste. Elle ne vérifie rien et ne propose aucune réponse.</p>
 
-<div class="note"><strong>Gratuit, sans compte.</strong> Les documents restent sur l'appareil. Le code de l'application ne contient aucun envoi de document ou de donnée vers un serveur (recherche refaite dans le code le 11/12/2026). Seul échange : l'application télécharge ses propres fichiers, dont les listes de mots de la prédiction, depuis son site.</div>
+<div class="note"><strong>Gratuit, sans compte.</strong> Les documents restent sur l'appareil. Le code de l'application ne contient aucun envoi de document ou de donnée vers un serveur (recherche refaite dans le code le 12/12/2026). Seul échange : l'application télécharge ses propres fichiers, dont les listes de mots de la prédiction, depuis son site.</div>
 
 <!-- ===================== INSTALLATION ===================== -->
 <h2 id="installation">Installer l'application</h2>
@@ -523,7 +523,7 @@
 
 <section class="carte" aria-labelledby="profils">
   <h3 id="profils">Profils de réglages</h3>
-  <p>Un profil garde un ensemble d'options sous un nom : niveau, outils affichés, lissage, aimantation, suggestions de géométrie, prédiction de mots. Un document peut y être lié : les options s'appliquent à chaque ouverture, sans tout resélectionner.</p>
+  <p>Un profil garde un ensemble d'options sous un nom : niveau, outils affichés, lissage, aimantation, suggestions de géométrie, prédiction de mots avec son <a href="#vocabulaire">vocabulaire du chapitre</a>. Un document peut y être lié : les options s'appliquent à chaque ouverture, sans tout resélectionner.</p>
   <p>Ne font pas partie d'un profil : le côté de la colonne d'outils et l'appareil utilisé. Ils restent propres à chaque appareil.</p>
   <h4>Créer un profil</h4>
   <ol>
@@ -535,7 +535,7 @@
   <p>Un profil du même nom est remplacé. Exemple d'usage : un profil « Math, Fractions » avec la prédiction, et un profil « Math, Fractions, Interro 2 » identique sans prédiction pour le contrôle.</p>
   <h4>Gérer les profils</h4>
   <ul>
-    <li><span class="bouton">Reprendre ces options</span> : remet les options du profil dans les Réglages. Toucher <span class="bouton">Valider</span> pour les garder sur l'appareil.</li>
+    <li><span class="bouton">Reprendre ces options</span> : remet les options du profil dans les Réglages. Toucher <span class="bouton">Valider</span> pour les garder sur l'appareil. La liste de vocabulaire, elle, ne reste que dans le profil.</li>
     <li><span class="bouton">Exporter</span> : enregistre le profil dans un fichier <strong>.profils.json</strong>. <span class="bouton">Exporter tous les profils</span> : un seul fichier pour tous.</li>
     <li><span class="bouton">Reprendre un fichier de profils</span> : lit un fichier reçu. Les profils s'ajoutent ; un profil du même nom est remplacé.</li>
     <li><span class="bouton">Supprimer</span> : retire le profil. Les documents qui l'utilisent gardent leur copie.</li>
@@ -561,14 +561,14 @@
     <li><strong>Prononciation</strong> : « fotograf » propose photographie. L'application transforme ce qui est écrit en sons et cherche les mots qui sonnent pareil.</li>
     <li><strong>Lettres en trop, manquantes ou inversées</strong> : « mnager » propose manger.</li>
   </ul>
-  <p>Les propositions arrivent dès 2 lettres, 5 au maximum. Elles viennent d'environ 16 000 mots du primaire (ManuLemme, VOB) et de leurs formes conjuguées ou accordées (Lexique 4.15). Les mots du vocabulaire orthographique de base sont favorisés.</p>
+  <p>Les propositions arrivent dès 2 lettres, 5 au maximum. Elles viennent d'environ 16 000 mots du primaire (ManuLemme, VOB) et de leurs formes conjuguées ou accordées (Lexique 4.15). Les mots du vocabulaire orthographique de base sont favorisés. L'enseignant peut ajouter le <a href="#vocabulaire">vocabulaire du chapitre</a>.</p>
   <h4>Mode examen</h4>
   <p>Pour une évaluation, cocher <span class="bouton">Mode examen</span> : l'adulte choisit ce qui est retiré.</p>
   <ul>
     <li><strong>Couper les propositions par la prononciation</strong> : « fotograf » ne propose plus « photographie » (coché par défaut).</li>
     <li><strong>Couper la correction des fautes de lettres</strong> : « mnager » ne propose plus « manger ».</li>
     <li>Pour retirer toute aide à l'orthographe : cocher les deux. Les propositions à partir des premières lettres tapées restent toujours disponibles.</li>
-    <li>Si aucune case n'est cochée, le mode examen n'a aucun effet : l'application l'indique.</li>
+    <li>Si rien n'est coupé (aucune de ces deux cases, ni <a href="#vocabulaire">L'orthographe de ces mots est évaluée</a>), le mode examen n'a aucun effet : l'application l'indique.</li>
     <li>Sans le <a href="#p4">mode verrouillé</a>, l'élève peut décocher ce réglage : l'application l'indique aussi.</li>
   </ul>
   <h4 id="vocabulaire">Vocabulaire du chapitre</h4>
@@ -603,6 +603,7 @@
   <h3 id="p5">Données et vie privée</h3>
   <ul>
     <li>Les documents sont enregistrés dans le navigateur de l'appareil, pas sur un serveur.</li>
+    <li>La liste de vocabulaire du chapitre est enregistrée avec le profil. Elle se retrouve dans le fichier de profils exporté et dans les documents liés à ce profil (fichiers .cahier et .cahiers) : n'y écrire aucun nom de personne.</li>
     <li>Pas de compte, pas de nom d'élève demandé.</li>
     <li>Les instruments (règle, équerre, rapporteur, compas), la loupe et le cache-ligne ne sont pas enregistrés dans le document et n'apparaissent pas dans l'export.</li>
     <li>Six cours et un cours « Exemple » (avec un document annoté) sont créés au premier lancement. Ils peuvent être supprimés ; ils ne reviennent pas.</li>
@@ -617,6 +618,7 @@
   <li>Il ne reconnaît pas l'écriture à la main.</li>
   <li>Il ne lit pas le document à voix haute et n'a pas de dictée vocale intégrée. Sur ordinateur, un outil de dictée installé à part (par exemple Handy ou VolubilActif) colle le texte à l'endroit du curseur, et la zone <span class="bouton">Texte</span> accepte le texte collé. Cette combinaison n'a pas été essayée. Sur tablette, ces deux outils n'existent pas.</li>
   <li>La prédiction de mots ne lit pas la phrase : voir <a href="#prediction">Prédiction de mots</a>.</li>
+  <li>La prédiction de mots ne connaît pas tout le vocabulaire des cours : les mots d'un chapitre sont à <a href="#vocabulaire">ajouter par l'enseignant</a>.</li>
   <li>Il ne lit pas le texte d'une photo ou d'un PDF scanné (pas de reconnaissance de texte).</li>
   <li>La barre P1-P2 n'a ni instruments, ni loupe, ni cache-ligne.</li>
   <li>Le cache-ligne et la loupe recouvrent ce qu'on voudrait écrire dessous : les déplacer d'abord.</li>
@@ -624,7 +626,7 @@
 </ul>
 
 <div class="attention">
-  <strong>État des essais (26/11/2026, mode d'emploi mis à jour le 11/12/2026).</strong> L'application a été essayée à la souris dans un navigateur dont la fenêtre imite une tablette, par son auteur. Les instruments et la rotation à deux doigts ont aussi été essayés avec des gestes simulés. <strong>Elle n'a pas encore été essayée sur une vraie tablette avec un stylet, ni par un élève.</strong> La prédiction de mots et la relecture ont été mesurées sur des fautes fabriquées, pas avec des élèves. Les retours de terrain sont bienvenus.
+  <strong>État des essais (26/11/2026, mode d'emploi mis à jour le 12/12/2026).</strong> L'application a été essayée à la souris dans un navigateur dont la fenêtre imite une tablette, par son auteur. Les instruments et la rotation à deux doigts ont aussi été essayés avec des gestes simulés. <strong>Elle n'a pas encore été essayée sur une vraie tablette avec un stylet, ni par un élève.</strong> La prédiction de mots et la relecture ont été mesurées sur des fautes fabriquées, pas avec des élèves. Le vocabulaire du chapitre (12/12/2026) a été essayé avec une phrase d'exemple, pas avec le texte d'un PDF de cours ni en classe. Les retours de terrain sont bienvenus.
 </div>
 
 <h2 id="credits">Crédits</h2>
