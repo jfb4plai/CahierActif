@@ -1,3 +1,4 @@
+import { nettoyerMots } from '../predicteur/vocabulaire';
 import { LISSAGES, type Lissage } from '../model/lissage';
 import { ELEMENTS_REGLABLES, type ChoixOutils } from '../model/reglageOutils';
 import { OUTILS } from '../model/outils';
@@ -10,14 +11,22 @@ export type PositionColonne = 'gauche' | 'droite';
  * Le mode examen coupe, au choix, la prédiction par la prononciation et/ou la correction des fautes de lettres ;
  * la complétion par les premières lettres tapées reste toujours disponible.
  */
-export type ReglagePrediction = { examen: boolean; coupePhonetique: boolean; coupeFloue: boolean };
+export type ReglagePrediction = {
+  examen: boolean; coupePhonetique: boolean; coupeFloue: boolean;
+  /** Vocabulaire du chapitre (porté par les profils) : mots proposés en priorité. */
+  mots?: string[];
+  /** En examen, l'orthographe de ces mots est évaluée : ils ne sont plus proposés. */
+  coupeListe?: boolean;
+};
 export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction };
 
 function lirePrediction(brut: unknown): { prediction?: ReglagePrediction } {
   if (!brut || typeof brut !== 'object') return {};
   const p = brut as Record<string, unknown>;
   // En examen, la prononciation est coupée sauf indication contraire ; la correction des fautes de lettres reste.
-  return { prediction: { examen: p.examen === true, coupePhonetique: p.coupePhonetique !== false, coupeFloue: p.coupeFloue === true } };
+  const mots = nettoyerMots(p.mots);
+  return { prediction: { examen: p.examen === true, coupePhonetique: p.coupePhonetique !== false, coupeFloue: p.coupeFloue === true,
+    ...(mots.length > 0 ? { mots } : {}), ...(p.coupeListe === true ? { coupeListe: true } : {}) } };
 }
 
 const CLE = 'cahieractif.reglages';

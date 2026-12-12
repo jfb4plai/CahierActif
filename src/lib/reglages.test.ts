@@ -97,3 +97,19 @@ describe('reglages : choix d’outils', () => {
     expect(lireReglages(s)?.prediction).toBeUndefined();
   });
 });
+
+describe('vocabulaire du chapitre dans la prédiction', () => {
+  const memoire = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) } as unknown as Storage; };
+  const reglages = { niveau: 'p3p6', modeEntree: 'souris', colonne: 'gauche', lissage: 'aucun', aimantation: false } as const;
+  it('la liste et la case reviennent à la lecture', () => {
+    const s = memoire();
+    const prediction = { examen: true, coupePhonetique: true, coupeFloue: false, mots: ['glucide'], coupeListe: true };
+    ecrireReglages({ ...reglages, prediction }, s);
+    expect(lireReglages(s)?.prediction).toEqual(prediction);
+  });
+  it('une liste qui n’en est pas une est oubliée', () => {
+    const s = memoire();
+    ecrireReglages({ ...reglages, prediction: { examen: false, coupePhonetique: true, coupeFloue: false, mots: 'x' as unknown as string[] } }, s);
+    expect(lireReglages(s)?.prediction).not.toHaveProperty('mots');
+  });
+});

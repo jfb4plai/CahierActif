@@ -5,7 +5,7 @@ import { chargerPredicteur } from '../predicteur/chargement';
 import { appliquerProposition, motAuCurseur } from '../predicteur/insertion';
 import type { Moteur } from '../predicteur/chargement';
 import type { MotAVerifier } from '../predicteur/moteur/relire.ts';
-import { optionsMoteur } from '../predicteur/options';
+import { listeBloquee, optionsMoteur } from '../predicteur/options';
 import { ptVersMm } from '../lib/units';
 import { alignementDe, interligneDe, RETRAIT_MM } from '../model/texte';
 import { appliquerStyle } from '../model/styleTexte';
@@ -211,6 +211,8 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
   const [infoRelecture, setInfoRelecture] = useState<string | null>(null);
   // Pas de relecture en examen si la prononciation est coupée : ce serait l'aide que l'examen retire.
   const relecturePermise = !!moteur && !!prediction && !(prediction.examen && prediction.coupePhonetique);
+  // Orthographe évaluée : ces mots ne sont montrés ni par la relecture ni par le correcteur du navigateur.
+  const motsBloques = prediction ? listeBloquee(prediction) : undefined;
   const montrerMot = (m: MotAVerifier) => {
     const el = ref.current;
     if (el) { el.focus(); poserSelection(el, m.debut, m.fin); }
@@ -219,7 +221,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
     const el = ref.current;
     if (!el || !moteur) return;
     const t = lireChamp(el, blocRef.current).texte;
-    const liste = moteur.relecteur.relire(t);
+    const liste = moteur.relecteur.relire(t, { motsBloques });
     if (liste.length === 0) { setInfoRelecture('Aucun mot à vérifier.'); setTimeout(() => setInfoRelecture(null), 4000); return; }
     setRelecture({ texte: t, liste, i: 0 });
     montrerMot(liste[0]);
@@ -239,7 +241,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
     changer(res.contenu);
     reecrire(res.contenu, res.curseur);
     // Les positions changent : on relit le nouveau texte et on reprend après le mot remplacé.
-    const liste = moteur?.relecteur.relire(res.contenu.texte) ?? [];
+    const liste = moteur?.relecteur.relire(res.contenu.texte, { motsBloques }) ?? [];
     const suite = liste.findIndex(x => x.debut >= m.debut + alt.length);
     if (suite < 0) { setRelecture(null); el.focus(); return; }
     setRelecture({ texte: res.contenu.texte, liste, i: suite });
@@ -312,7 +314,8 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
       role="textbox"
       aria-multiline="true"
       aria-label="Zone de texte"
-      spellCheck
+      spellCheck={!motsBloques}
+      autoCorrect={motsBloques ? 'off' : undefined}
       onInput={() => { const el = ref.current; if (el) { changer(lireChamp(el, blocRef.current)); majCaret(); } }}
       onPaste={e => { e.preventDefault(); inserer_(e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n')); }}
       onDrop={e => e.preventDefault()}

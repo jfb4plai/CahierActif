@@ -79,3 +79,12 @@ describe('profils', () => {
     expect(() => depuisFichierProfils(JSON.stringify({ format: 'cahieractif-profils', profils: [{}] }))).toThrow(/aucun profil/);
   });
 });
+
+describe('vocabulaire du chapitre dans un fichier de profils', () => {
+  it('la liste et la case sont exportées puis reprises', async () => {
+    const reglages = versProfil({ ...base, prediction: { examen: true, coupePhonetique: true, coupeFloue: false, mots: ['glucide'], coupeListe: true } });
+    const { liste } = enregistrerProfil([], { matiere: 'Sciences', chapitre: 'Sang' }, reglages, () => 'p1', 1);
+    const [repris] = depuisFichierProfils(await versFichierProfils(liste).text());
+    expect(repris.reglages.prediction).toEqual(reglages.prediction);
+  });
+});
