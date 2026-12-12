@@ -99,6 +99,13 @@ export function enregistrerProfil(l: Profil[], nom: NomProfil, reglages: Reglage
   return { liste: existant ? l.map(p => (p.id === existant.id ? profil : p)) : [...l, profil], profil, remplace: !!existant };
 }
 
+/** Vrai si enregistrer ces réglages sous ce nom ferait disparaître la liste de mots d'un profil existant. */
+export function effaceraitListe(l: Profil[], nom: NomProfil, reglages: ReglagesProfil): boolean {
+  const libelle = libelleProfil(nom).toLowerCase();
+  const existant = l.find(p => libelleProfil(p.nom).toLowerCase() === libelle);
+  return !!existant?.reglages.prediction?.mots?.length && !reglages.prediction?.mots?.length;
+}
+
 export const supprimerProfil = (l: Profil[], id: string): Profil[] => l.filter(p => p.id !== id);
 
 /** Contenu d'un fichier de profils (un ou plusieurs). */

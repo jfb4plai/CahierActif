@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { codeValide, creerVerrou, type Verrou } from '../lib/verrou';
-import { depuisFichierProfils, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, type Profil, type ReglagesProfil } from '../lib/profils';
+import { depuisFichierProfils, ecrireProfils, effaceraitListe, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, type Profil, type ReglagesProfil } from '../lib/profils';
+import { VocabulaireChapitre } from './VocabulaireChapitre';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import type { PositionColonne, Reglages as R } from '../lib/reglages';
 import { LISSAGES, type Lissage } from '../model/lissage';
@@ -53,6 +54,9 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
   const [examen, setExamen] = useState(initial?.prediction?.examen ?? false);
   const [coupePhonetique, setCoupePhonetique] = useState(initial?.prediction?.coupePhonetique ?? true);
   const [coupeFloue, setCoupeFloue] = useState(initial?.prediction?.coupeFloue ?? false);
+  // Vocabulaire du chapitre : porté par les profils seulement (« Valider » ne le garde pas sur l'appareil).
+  const [mots, setMots] = useState<string[]>([]);
+  const [coupeListe, setCoupeListe] = useState(false);
   // Choix d'outils : seulement ce qui s'écarte du défaut du niveau.
   const [choixOutils, setChoixOutils] = useState<ChoixOutils>(initial?.outils ?? {});
 
@@ -65,10 +69,11 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
   const [infoProfil, setInfoProfil] = useState<{ type: 'ok' | 'erreur'; texte: string } | null>(null);
   const importProfils = useRef<HTMLInputElement>(null);
   const nomSaisi = { prenom: nomPrenom, matiere: nomMatiere, chapitre: nomChapitre, evaluation: nomEvaluation };
-  const reglagesCourants = (): ReglagesProfil => ({ niveau, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) });
+  const reglagesCourants = (): ReglagesProfil => ({ niveau, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue, ...(mots.length > 0 ? { mots } : {}), ...(coupeListe && mots.length > 0 ? { coupeListe } : {}) } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) });
   const garderProfils = (l: Profil[]) => { const t = trierProfils(l); ecrireProfils(t); setProfils(t); };
   const enregistrerCommeProfil = () => {
     if (!nomValide(nomSaisi)) { setInfoProfil({ type: 'erreur', texte: 'Indiquer au moins la matière et le chapitre : sans eux, le profil sera introuvable plus tard.' }); return; }
+    if (effaceraitListe(profils, nomSaisi, reglagesCourants()) && !window.confirm('Ce profil a une liste de mots. La remplacer par une liste vide ?')) return;
     const r = enregistrerProfil(profils, nomSaisi, reglagesCourants());
     garderProfils(r.liste);
     setInfoProfil({ type: 'ok', texte: `${r.remplace ? 'Profil mis à jour' : 'Profil enregistré'} : ${libelleProfil(r.profil.nom)}.` });
@@ -78,6 +83,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
     setNiveau(r.niveau); setLissage(r.lissage); setAimantation(r.aimantation); setSuggestions(r.suggestions ?? true);
     setPredictionActive(r.prediction !== undefined); setExamen(r.prediction?.examen ?? false);
     setCoupePhonetique(r.prediction?.coupePhonetique ?? true); setCoupeFloue(r.prediction?.coupeFloue ?? false);
+    setMots(r.prediction?.mots ?? []); setCoupeListe(r.prediction?.coupeListe ?? false);
     setChoixOutils(r.outils ?? {});
     setNomMatiere(p.nom.matiere); setNomChapitre(p.nom.chapitre); setNomEvaluation(p.nom.evaluation ?? ''); setNomPrenom(p.nom.prenom ?? '');
     setInfoProfil({ type: 'ok', texte: `Options du profil « ${libelleProfil(p.nom)} » reprises ci-dessus. Appuyer sur Valider pour les garder sur cet appareil.` });
@@ -188,10 +194,17 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
                   <input type="checkbox" className="mt-2 h-5 w-5" checked={coupeFloue} onChange={e => setCoupeFloue(e.target.checked)} />
                   <span><strong>Couper la correction des fautes de lettres</strong><span className="block text-[var(--text2)]">« mnager » ne propose plus « manger ». Pour retirer toute aide à l’orthographe, cocher les deux.</span></span>
                 </label>
-                {!coupePhonetique && !coupeFloue && <p role="status" className="font-semibold text-[#9a3412]">Aucune aide n’est coupée : le mode examen n’a pas d’effet.</p>}
+                {mots.length > 0 && (
+                  <label className="mb-2 flex items-start gap-3">
+                    <input type="checkbox" className="mt-2 h-5 w-5" checked={coupeListe} onChange={e => setCoupeListe(e.target.checked)} />
+                    <span><strong>L’orthographe de ces mots est évaluée</strong><span className="block text-[var(--text2)]">Les mots du vocabulaire du chapitre ne seront pas proposés et le correcteur du navigateur est coupé. Les suggestions du clavier de la tablette ne dépendent pas de l’application : les couper dans les réglages de l’appareil. Pour couper toute aide, utilisez un profil sans prédiction. Si la prédiction est un aménagement raisonnable de l’élève, vérifiez que cette coupure respecte ce qui a été convenu.</span></span>
+                  </label>
+                )}
+                {!coupePhonetique && !coupeFloue && !(coupeListe && mots.length > 0) && <p role="status" className="font-semibold text-[#9a3412]">Aucune aide n’est coupée : le mode examen n’a pas d’effet.</p>}
                 {!verrouActif && <p role="status" className="font-semibold text-[#9a3412]">Le mode verrouillé (plus bas) n’est pas activé : l’élève peut décocher ce réglage. Activer un code d’adulte pour le protéger.</p>}
               </div>
             )}
+            <VocabulaireChapitre mots={mots} onChange={setMots} profils={profils} />
           </div>
         )}
       </fieldset>

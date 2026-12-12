@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { appliquerProfil, depuisFichierProfils, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, versProfil } from './profils';
+import { appliquerProfil, depuisFichierProfils, effaceraitListe, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, versProfil } from './profils';
 import type { Reglages } from './reglages';
 
 const base: Reglages = { niveau: 'p3p6', modeEntree: 'stylet', colonne: 'droite', lissage: 'aucun', aimantation: false };
@@ -86,5 +86,19 @@ describe('vocabulaire du chapitre dans un fichier de profils', () => {
     const { liste } = enregistrerProfil([], { matiere: 'Sciences', chapitre: 'Sang' }, reglages, () => 'p1', 1);
     const [repris] = depuisFichierProfils(await versFichierProfils(liste).text());
     expect(repris.reglages.prediction).toEqual(reglages.prediction);
+  });
+});
+
+describe('remplacement d’un profil qui a une liste de mots', () => {
+  const sans = versProfil({ ...base, prediction: { examen: false, coupePhonetique: true, coupeFloue: false } });
+  const avec = { ...sans, prediction: { ...sans.prediction!, mots: ['glucide'] } };
+  const nom = { matiere: 'Sciences', chapitre: 'Sang' };
+  const { liste } = enregistrerProfil([], nom, avec, () => 'p1', 1);
+  it('signale qu’une liste vide l’effacerait, même avec une autre casse', () => {
+    expect(effaceraitListe(liste, { matiere: 'sciences', chapitre: 'SANG' }, sans)).toBe(true);
+  });
+  it('ne signale rien si la liste reste, ou si le profil est nouveau', () => {
+    expect(effaceraitListe(liste, nom, avec)).toBe(false);
+    expect(effaceraitListe(liste, { matiere: 'Math', chapitre: 'Sang' }, sans)).toBe(false);
   });
 });
