@@ -8,8 +8,8 @@ export const MAX_MOTS = 200;
 export function decouperMots(texte: string): string[] {
   const propre = texte
     .normalize('NFKC') // ligatures et accents décomposés des PDF
-    .replace(/\u00ad/g, '')
-    .replace(/(\p{L})-[ \t]*\r?\n\s*(?=\p{Ll})/gu, '$1'); // césure de fin de ligne
+    .replace(/(\p{L})[-\u00ad\u2010\u2011][ \t]*\r?\n\s*(?=\p{Ll})/gu, '$1') // césure de fin de ligne
+    .replace(/\u00ad/g, ''); // traits d'union conditionnels restés au milieu d'un mot
   const mots = (propre.match(/\p{L}+/gu) ?? []).map(m => m.toLowerCase()).filter(m => m.length >= 3);
   return [...new Set(mots)];
 }

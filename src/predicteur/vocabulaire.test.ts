@@ -28,3 +28,9 @@ describe('vocabulaire du chapitre', () => {
     expect(motsInconnus('le sang et le glucide', m => m === 'sang')).toEqual(['glucide']);
   });
 });
+
+describe('césures d’un PDF', () => {
+  it.each([['trait d’union conditionnel', '\u00ad'], ['trait d’union typographique', '\u2010'], ['trait d’union insécable', '\u2011']])('recolle un mot coupé par un %s', (_nom, t) => {
+    expect(decouperMots(`photo${t}\nsynthèse`)).toEqual(['photosynthèse']);
+  });
+});

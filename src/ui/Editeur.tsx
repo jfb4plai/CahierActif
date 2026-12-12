@@ -7,7 +7,7 @@ import { ETAT_INITIAL, type EtatStylet } from '../input/pointerPolicy';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import { pxParMm, zoomAjuste, zoomPourOperation } from '../lib/units';
 import type { Reglages } from '../lib/reglages';
-import { appliquerProfil, libelleProfil, lierProfil, lireProfils, trierProfils } from '../lib/profils';
+import { appliquerProfil, libelleProfil, lierProfil, lireProfils, propagerProfil, trierProfils } from '../lib/profils';
 import { versCahier } from '../fichier/cahier';
 import { annuler, creer, peutAnnuler, peutRetablir, pousser, retablir, type Historique } from '../model/history';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MM } from '../lib/couleurs';
@@ -50,7 +50,7 @@ type Action = { type: 'commit'; doc: CahierDoc } | { type: 'profil'; doc: Cahier
 function reducteur(h: Historique<CahierDoc>, a: Action): Historique<CahierDoc> {
   if (a.type === 'commit') return pousser(h, a.doc);
   // Changer de profil n'est pas un geste d'écriture : il n'entre pas dans Annuler / Rétablir.
-  if (a.type === 'profil') return { ...h, present: a.doc };
+  if (a.type === 'profil') return propagerProfil(h, a.doc);
   return a.type === 'annuler' ? annuler(h) : retablir(h);
 }
 

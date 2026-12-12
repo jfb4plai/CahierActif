@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { codeValide, creerVerrou, type Verrou } from '../lib/verrou';
-import { depuisFichierProfils, ecrireProfils, effaceraitListe, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, type Profil, type ReglagesProfil } from '../lib/profils';
+import { depuisFichierProfils, ecrireProfils, effaceraitListe, listeNonEnregistree, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, type Profil, type ReglagesProfil } from '../lib/profils';
 import { VocabulaireChapitre } from './VocabulaireChapitre';
 import { nomFichier, partagerOuTelecharger } from '../lib/partage';
 import type { PositionColonne, Reglages as R } from '../lib/reglages';
@@ -57,6 +57,9 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
   // Vocabulaire du chapitre : porté par les profils seulement (« Valider » ne le garde pas sur l'appareil).
   const [mots, setMots] = useState<string[]>([]);
   const [coupeListe, setCoupeListe] = useState(false);
+  const [listeGardee, setListeGardee] = useState<{ mots: string[]; coupeListe: boolean }>({ mots: [], coupeListe: false });
+  const peutQuitter = () => !listeNonEnregistree({ mots, coupeListe }, listeGardee)
+    || window.confirm('La liste de mots ou sa case « orthographe évaluée » n’est pas enregistrée dans un profil et sera perdue. Quitter quand même ?');
   // Choix d'outils : seulement ce qui s'écarte du défaut du niveau.
   const [choixOutils, setChoixOutils] = useState<ChoixOutils>(initial?.outils ?? {});
 
@@ -76,6 +79,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
     if (effaceraitListe(profils, nomSaisi, reglagesCourants()) && !window.confirm('Ce profil a une liste de mots. La remplacer par une liste vide ?')) return;
     const r = enregistrerProfil(profils, nomSaisi, reglagesCourants());
     garderProfils(r.liste);
+    if (predictionActive) setListeGardee({ mots, coupeListe });
     setInfoProfil({ type: 'ok', texte: `${r.remplace ? 'Profil mis à jour' : 'Profil enregistré'} : ${libelleProfil(r.profil.nom)}.` });
   };
   const appliquerCeProfil = (p: Profil) => {
@@ -84,6 +88,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
     setPredictionActive(r.prediction !== undefined); setExamen(r.prediction?.examen ?? false);
     setCoupePhonetique(r.prediction?.coupePhonetique ?? true); setCoupeFloue(r.prediction?.coupeFloue ?? false);
     setMots(r.prediction?.mots ?? []); setCoupeListe(r.prediction?.coupeListe ?? false);
+    setListeGardee({ mots: r.prediction?.mots ?? [], coupeListe: r.prediction?.coupeListe ?? false });
     setChoixOutils(r.outils ?? {});
     setNomMatiere(p.nom.matiere); setNomChapitre(p.nom.chapitre); setNomEvaluation(p.nom.evaluation ?? ''); setNomPrenom(p.nom.prenom ?? '');
     setInfoProfil({ type: 'ok', texte: `Options du profil « ${libelleProfil(p.nom)} » reprises ci-dessus. Appuyer sur Valider pour les garder sur cet appareil.` });
@@ -301,8 +306,8 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
-        {onAnnuler && <button type="button" className="plai-btn-secondaire ml-3 min-h-[48px]" onClick={onAnnuler}>Annuler</button>}
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => peutQuitter() && onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
+        {onAnnuler && <button type="button" className="plai-btn-secondaire ml-3 min-h-[48px]" onClick={() => peutQuitter() && onAnnuler()}>Annuler</button>}
       </div>
     </section>
   );

@@ -106,6 +106,23 @@ export function effaceraitListe(l: Profil[], nom: NomProfil, reglages: ReglagesP
   return !!existant?.reglages.prediction?.mots?.length && !reglages.prediction?.mots?.length;
 }
 
+/** Vrai si la liste de mots ou sa case diffèrent de ce qu'un profil a gardé : quitter les Réglages les perdrait. */
+export function listeNonEnregistree(actuelle: { mots: string[]; coupeListe: boolean }, gardee: { mots: string[]; coupeListe: boolean }): boolean {
+  return actuelle.mots.join(' ') !== gardee.mots.join(' ') || (actuelle.mots.length > 0 && actuelle.coupeListe !== gardee.coupeListe);
+}
+
+/**
+ * Change le profil lié dans tout l'historique : sinon « Annuler » rendrait l'ancien profil, sans code d'adulte,
+ * et avec lui l'aide qu'on venait de retirer.
+ */
+export function propagerProfil<T extends { profil?: ProfilLie }>(h: { passe: T[]; present: T; futur: T[] }, present: T): { passe: T[]; present: T; futur: T[] } {
+  const aligner = (d: T): T => {
+    const { profil: _ancien, ...sans } = d;
+    return (present.profil ? { ...sans, profil: present.profil } : sans) as T;
+  };
+  return { passe: h.passe.map(aligner), present, futur: h.futur.map(aligner) };
+}
+
 export const supprimerProfil = (l: Profil[], id: string): Profil[] => l.filter(p => p.id !== id);
 
 /** Contenu d'un fichier de profils (un ou plusieurs). */

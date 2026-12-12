@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { appliquerProfil, depuisFichierProfils, effaceraitListe, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, versProfil } from './profils';
+import { annuler, retablir } from '../model/history';
+import type { CahierDoc } from '../model/types';
+import { appliquerProfil, depuisFichierProfils, effaceraitListe, listeNonEnregistree, propagerProfil, ecrireProfils, enregistrerProfil, fusionnerProfils, libelleProfil, lireProfils, nomValide, supprimerProfil, trierProfils, versFichierProfils, versProfil } from './profils';
 import type { Reglages } from './reglages';
 
 const base: Reglages = { niveau: 'p3p6', modeEntree: 'stylet', colonne: 'droite', lissage: 'aucun', aimantation: false };
@@ -100,5 +102,31 @@ describe('remplacement d’un profil qui a une liste de mots', () => {
   it('ne signale rien si la liste reste, ou si le profil est nouveau', () => {
     expect(effaceraitListe(liste, nom, avec)).toBe(false);
     expect(effaceraitListe(liste, { matiere: 'Math', chapitre: 'Sang' }, sans)).toBe(false);
+  });
+});
+
+describe('profil du document et Annuler', () => {
+  const lie = { id: 'p1', libelle: 'Sciences · Sang', reglages: versProfil(base) };
+  const doc = (titre: string, profil?: typeof lie) => ({ titre, ...(profil ? { profil } : {}) }) as unknown as CahierDoc;
+  const h = { passe: [doc('a')], present: doc('b'), futur: [doc('c')] };
+  it('Annuler et Rétablir ne retirent pas le profil lié', () => {
+    const r = propagerProfil(h, doc('b', lie));
+    expect(annuler(r).present.profil).toEqual(lie);
+    expect(retablir(r).present.profil).toEqual(lie);
+    expect(annuler(r).present as object).toHaveProperty('titre', 'a');
+  });
+  it('ni ne le font revenir après qu’il a été retiré', () => {
+    const r = propagerProfil(propagerProfil(h, doc('b', lie)), doc('b'));
+    expect(annuler(r).present).not.toHaveProperty('profil');
+  });
+});
+
+describe('liste non enregistrée dans un profil', () => {
+  it('est signalée si les mots ou la case ont changé', () => {
+    const gardee = { mots: ['glucide'], coupeListe: false };
+    expect(listeNonEnregistree({ mots: ['glucide'], coupeListe: false }, gardee)).toBe(false);
+    expect(listeNonEnregistree({ mots: ['glucide', 'lipide'], coupeListe: false }, gardee)).toBe(true);
+    expect(listeNonEnregistree({ mots: ['glucide'], coupeListe: true }, gardee)).toBe(true);
+    expect(listeNonEnregistree({ mots: [], coupeListe: false }, { mots: [], coupeListe: false })).toBe(false);
   });
 });

@@ -68,7 +68,7 @@ export function VocabulaireChapitre({ mots, onChange, profils }: Props) {
         <input className="plai-input mt-1 min-h-[48px]" value={saisie} placeholder="Exemple : cholestérol, artère, glucide" onChange={e => setSaisie(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ajouterSaisie(); } }} aria-describedby="aide-mots-chapitre" />
       </label>
-      <p id="aide-mots-chapitre" className="mt-1 text-base text-[var(--text2)]">Ces mots seront proposés en priorité à l’élève. Vérifiez leur orthographe : ils seront proposés tels quels.</p>
+      <p id="aide-mots-chapitre" className="mt-1 text-base text-[var(--text2)]">Ces mots seront proposés en priorité à l’élève. Vérifiez leur orthographe : ils seront proposés comme vous les écrivez, mais en minuscules (« adn » pour « ADN »).</p>
       <button type="button" className="plai-btn-secondaire mt-2 min-h-[44px]" onClick={ajouterSaisie}>Ajouter</button>
 
       {info && <p role="status" className="mt-2 font-semibold">{info}</p>}
