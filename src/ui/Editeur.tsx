@@ -457,7 +457,9 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
     }
   };
 
-  const choisirProfil = (id: string) => {
+  const choisirProfil = async (id: string) => {
+    // Mode verrouillé : sans le code, l'élève délierait le profil et retrouverait l'aide retirée.
+    if (!(await verrou.demander())) return;
     const p = profils.find(x => x.id === id);
     const { profil: _ancien, ...sans } = dernier.current;
     const d: CahierDoc = p ? { ...sans, profil: lierProfil(p) } : sans;
@@ -678,7 +680,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
               <div className="max-w-[24rem]">
                 <label className="flex items-center gap-2 text-base">
                   Profil de réglages
-                  <select className="plai-input min-h-[44px] min-w-0 flex-1" value={lie?.id ?? ''} onChange={e => choisirProfil(e.target.value)} aria-describedby="aide-profil">
+                  <select className="plai-input min-h-[44px] min-w-0 flex-1" value={lie?.id ?? ''} onChange={e => void choisirProfil(e.target.value)} aria-describedby="aide-profil">
                     <option value="">Aucun : réglages de l’appareil</option>
                     {lie && !profils.some(p => p.id === lie.id) && <option value={lie.id}>{lie.libelle} (copie du document)</option>}
                     {profils.map(p => <option key={p.id} value={p.id}>{libelleProfil(p.nom)}</option>)}

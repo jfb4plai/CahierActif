@@ -278,7 +278,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
       </fieldset>
       <fieldset className="plai-card mb-4 p-4">
         <legend className="font-semibold">Mode verrouillé (pour un adulte)</legend>
-        <p className="mb-2 text-[var(--text2)]">Avec un code à 4 chiffres, l’élève ne peut plus ouvrir ces réglages ni supprimer un document ou un dossier, et une confirmation est demandée avant de quitter un document. Ce code évite les erreurs et les jeux ; il ne protège pas contre quelqu’un qui efface les données du site.</p>
+        <p className="mb-2 text-[var(--text2)]">Avec un code à 4 chiffres, l’élève ne peut plus ouvrir ces réglages, changer le profil d’un document, ni supprimer un document ou un dossier, et une confirmation est demandée avant de quitter un document. Ce code évite les erreurs et les jeux ; il ne protège pas contre quelqu’un qui efface les données du site.</p>
         {verrouActif ? (
           <>
             <p className="mb-2 font-medium" role="status">Le mode verrouillé est actif.</p>
