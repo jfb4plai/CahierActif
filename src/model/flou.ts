@@ -1,6 +1,5 @@
 import type { Boite } from './boites';
 import { boiteDe } from './selection';
-import type { Outil } from './outils';
 import type { Objet, Point, Source, TaillePage } from './types';
 
 /** Côté minimal d'une zone de flou : en dessous, c'est un toucher, pas un rectangle voulu. */
@@ -24,7 +23,7 @@ export function objetsTouchesParZone(objets: Objet[], zone: Boite): Objet[] {
   });
 }
 
-/** Flouter agit sur la source (PDF, photos) : une page blanche n'a rien dessous à cacher, la Gomme suffit. */
-export function sansFlouSiVierge(outils: Outil[], source: Source): Outil[] {
-  return source.type === 'vierge' ? outils.filter(o => o.id !== 'flouter') : outils;
+/** Flouter agit sur la source (PDF, photos) : sur une page blanche il n'y a rien dessous à cacher. Renvoie le message à montrer, ou null si le flou est possible. */
+export function messageFlouImpossible(source: Source): string | null {
+  return source.type === 'vierge' ? 'Rien à flouter sur une page blanche : utiliser la Gomme pour effacer ce qui a été écrit.' : null;
 }

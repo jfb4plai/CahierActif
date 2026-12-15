@@ -34,7 +34,7 @@ import { BandeauReglages, BarreBas } from './BandeauReglages';
 import { VerrouContexte } from './DialogueCode';
 import { DialogueFlou } from './DialogueFlou';
 import { flouterDoc } from '../lib/flouSource';
-import { objetsTouchesParZone, sansFlouSiVierge } from '../model/flou';
+import { messageFlouImpossible, objetsTouchesParZone } from '../model/flou';
 import type { Boite } from '../model/boites';
 import { LARGEUR_COLONNE_PX } from './ColonneOutils';
 import { ColonneRepliable, LARGEUR_BANDE_PX } from './ColonneRepliable';
@@ -381,6 +381,8 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       : undefined;
   const choisirOutil = (o: OutilId) => {
     setOutil(o);
+    const refus = o === 'flouter' ? messageFlouImpossible(dernier.current.source) : null;
+    if (refus) setMessage({ type: 'info', texte: refus });
     if (o !== 'formes' && o !== 'selectionner' && o !== 'droite' && o !== 'angle' && o !== 'construire') setSelection(null);
     if (o !== 'selectionner') setChoixMultiple(false);
   };
@@ -532,7 +534,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
-    actifs: sansFlouSiVierge(outilsActifs(reglages.niveau, reglages.outils), doc.source),
+    actifs: outilsActifs(reglages.niveau, reglages.outils),
     calculatrice: estActif(CALCULATRICE, reglages.niveau, reglages.outils) ? { ouverte: calcOuverte, basculer: () => setCalcOuverte(o => !o) } : undefined,
     trigo: outil === 'trigo' ? { ...reglageTrigo, onChoisir: r => setReglageTrigo(v => ({ ...v, ...r })) } : undefined,
     figuresAngles: outil === 'figures-angles' ? { ...reglageAngles, onChoisir: r => setReglageAngles(v => ({ ...v, ...r })) } : undefined,
@@ -653,7 +655,12 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
             choixMultiple={choixMultiple}
             ordreModifier={ordreModifier}
             onSelection={ids => setSelection(ids.length > 0 ? { page: i, ids } : null)}
-            onFlou={(pageIndex, zone) => { setFlouEtat({ enCours: false, erreur: null }); setFlouEnAttente({ page: pageIndex, zone }); }}
+            onFlou={(pageIndex, zone) => {
+              const refus = messageFlouImpossible(dernier.current.source);
+              if (refus) { setMessage({ type: 'info', texte: refus }); return; }
+              setFlouEtat({ enCours: false, erreur: null });
+              setFlouEnAttente({ page: pageIndex, zone });
+            }}
             zoneFlou={flouEnAttente?.page === i ? flouEnAttente.zone : null}
             onCommit={commit}
             onActive={() => {

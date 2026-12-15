@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { groupesPour, outilsPour } from './outils';
 import { outilsActifs } from './reglageOutils';
-import { sansFlouSiVierge } from './flou';
+import { messageFlouImpossible } from './flou';
 
 describe('outil Flouter', () => {
   it('existe dès P3, dans le groupe Corriger, et pas en P1-P2 (outils réduits au minimum)', () => {
@@ -14,11 +14,10 @@ describe('outil Flouter', () => {
   it('est actif par défaut', () => {
     expect(outilsActifs('p3p6').some(o => o.id === 'flouter')).toBe(true);
   });
-  it('est retiré sur un document sans source (page blanche), gardé sinon', () => {
-    const tous = outilsActifs('p3p6');
-    expect(sansFlouSiVierge(tous, { type: 'vierge' }).some(o => o.id === 'flouter')).toBe(false);
-    expect(sansFlouSiVierge(tous, { type: 'vierge' })).toHaveLength(tous.length - 1);
-    expect(sansFlouSiVierge(tous, { type: 'pdf', data: new ArrayBuffer(1) }).some(o => o.id === 'flouter')).toBe(true);
-    expect(sansFlouSiVierge(tous, { type: 'photos', images: [] }).some(o => o.id === 'flouter')).toBe(true);
+  it('reste visible sur une page blanche, avec un message qui renvoie à la Gomme', () => {
+    expect(messageFlouImpossible({ type: 'vierge' })).toMatch(/page blanche/);
+    expect(messageFlouImpossible({ type: 'vierge' })).toMatch(/Gomme/);
+    expect(messageFlouImpossible({ type: 'pdf', data: new ArrayBuffer(1) })).toBeNull();
+    expect(messageFlouImpossible({ type: 'photos', images: [] })).toBeNull();
   });
 });
