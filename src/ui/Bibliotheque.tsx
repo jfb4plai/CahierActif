@@ -310,7 +310,8 @@ export function Bibliotheque({ stockage, reglages, onOuvrir }: Props) {
           <input ref={pdfInput} type="file" accept="application/pdf" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void ouvrirPdf(f); }} />
           <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void importerPhotos(f); }} />
           <input ref={photosInput} type="file" accept="image/*" multiple hidden onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void importerPhotos(f); }} />
-          <input ref={cahierInput} type="file" accept=".cahier,.cahiers,application/zip" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importerCahier(f); }} />
+          {/* Pas d'accept : sur iPad, les fichiers dont l'extension (.cahier) est inconnue du système sont grisés et impossibles à choisir. Le contenu est vérifié à la lecture (manifeste). */}
+          <input ref={cahierInput} type="file" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importerCahier(f); }} />
 
           {erreur && <div className="plai-error mt-4" role="alert">{erreur}</div>}
           {info && (
