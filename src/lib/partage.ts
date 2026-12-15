@@ -14,7 +14,8 @@ export async function partagerOuTelecharger(blob: Blob, nom: string): Promise<vo
   const fichier = new File([blob], nom, { type: blob.type });
   if (navigator.canShare?.({ files: [fichier] })) {
     try {
-      await navigator.share({ files: [fichier], title: nom });
+      // Fichier seul : avec un titre ou un texte, iOS enregistre aussi un second fichier .txt dans Fichiers.
+      await navigator.share({ files: [fichier] });
       return;
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') return; // l'élève a fermé la feuille de partage
