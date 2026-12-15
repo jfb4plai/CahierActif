@@ -23,3 +23,8 @@ export function retablir<T>(h: Historique<T>): Historique<T> {
 
 export const peutAnnuler = <T>(h: Historique<T>) => h.passe.length > 0;
 export const peutRetablir = <T>(h: Historique<T>) => h.futur.length > 0;
+
+/** Nouvel état sans retour : plus rien à annuler ni à rétablir (floutage définitif). */
+export function definitif<T>(_h: Historique<T>, suivant: T): Historique<T> {
+  return creer(suivant);
+}

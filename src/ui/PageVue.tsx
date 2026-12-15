@@ -30,7 +30,8 @@ import { lisserTrait } from '../model/lissage';
 import { effacerPartiel, objetTouche } from '../model/gomme';
 import { ajouterObjet, deplacerObjets, membresDuGroupe, modifierObjet, remplacerObjet, supprimerObjet } from '../model/ops';
 import { boiteDe, objetSous } from '../model/selection';
-import { hauteurTexte, type ObjetBoite } from '../model/boites';
+import { hauteurTexte, type Boite, type ObjetBoite } from '../model/boites';
+import { zoneDepuisPoints } from '../model/flou';
 import { bordGaucheTexte, interligneDe, largeurTexteBornee } from '../model/texte';
 import { OUTIL_TYPE, type OutilId } from '../model/outils';
 import { nouvelId } from '../model/types';
@@ -127,6 +128,9 @@ type Props = {
   choixMultiple: boolean;
   onSelection: (ids: string[]) => void;
   onCommit: (maj: CahierDoc | ((d: CahierDoc) => CahierDoc)) => void;
+  /** Outil Flouter : rectangle tracé sur cette page (mm), en attente de confirmation ; `zoneFlou` le garde affiché pendant la confirmation. */
+  onFlou: (pageIndex: number, zone: Boite) => void;
+  zoneFlou?: Boite | null;
   onActive: () => void;
   inscrireValidation: (page: number, valider: () => void) => () => void;
 };
@@ -334,6 +338,7 @@ export function PageVue(p: Props) {
   const objetsAffiches = !maths ? objets
     : maths.nouveau ? [...objets, maths.objet]
     : objets.map(o => (o.id === maths.objet.id ? maths.objet : o));
+  const apercuFlou: Boite | null = p.outil === 'flouter' && traceForme ? zoneDepuisPoints(traceForme.debut, traceForme.fin, page) : p.zoneFlou ?? null;
   const apercuForme = traceForme ? formeDepuisGlisse(p.formeChoisie, traceForme.debut, traceForme.fin, p.couleur, p.epaisseur) : null;
   const fond = useMemo(() => motifFond(page.fond, page.largeurMm, page.hauteurMm), [page.fond, page.largeurMm, page.hauteurMm]);
 
@@ -518,6 +523,12 @@ export function PageVue(p: Props) {
     // Poignées (Transformer d'une forme, points d'une droite) : Konva s'en occupe seul.
     if (e.target.name() === 'poignee-droite' || ((p.outil === 'formes' || p.outil === 'selectionner') && e.target.getParent()?.className === 'Transformer')) return;
     const q = posMm(e);
+    if (p.outil === 'flouter') {
+      p.onSelection([]);
+      pointeurActif.current = e.evt.pointerId;
+      traceFormeRef.current = { debut: q, fin: q };
+      return;
+    }
     if (p.outil === 'formes') {
       const cible = [...objets].reverse().find(o => o.type === 'forme' && formeContient(o, q, 1));
       if (cible) { p.onSelection([cible.id]); return; } // le glissé qui suit la déplace (Konva)
@@ -753,6 +764,11 @@ export function PageVue(p: Props) {
     if (tracee) {
       traceFormeRef.current = null;
       setTraceForme(null);
+      if (p.outil === 'flouter') {
+        const zone = zoneDepuisPoints(tracee.debut, tracee.fin, page);
+        if (zone) p.onFlou(p.pageIndex, zone);
+        return;
+      }
       const f = formeDepuisGlisse(p.formeChoisie, tracee.debut, tracee.fin, p.couleur, p.epaisseur);
       if (f) {
         p.onCommit(ajouterObjet(p.doc, p.pageIndex, f));
@@ -1230,7 +1246,8 @@ export function PageVue(p: Props) {
               <Line points={(traitExact ? enCours : lisserTrait(enCours, p.lissage)).flatMap(q => [q.x, q.y])} stroke={p.couleur} strokeWidth={p.epaisseur}
                 lineCap={p.outil === 'surligneur' ? 'butt' : 'round'} lineJoin="round" opacity={p.outil === 'surligneur' ? SURLIGNEUR_OPACITE : 1} />
             )}
-            {apercuForme && <FormeVue o={apercuForme} draggable={false} listening={false} />}
+            {apercuForme && p.outil !== 'flouter' && <FormeVue o={apercuForme} draggable={false} listening={false} />}
+            {apercuFlou && <Rect x={apercuFlou.x} y={apercuFlou.y} width={apercuFlou.largeur} height={apercuFlou.hauteur} fill="#1d4ed8" opacity={0.25} stroke="#1d4ed8" strokeWidth={0.6} dash={[3, 2]} listening={false} />}
             {angleEnCours && angleEnCours.pts.length + (angleEnCours.suiveur ? 1 : 0) >= 2 && (() => {
               const [s, a, b] = [...angleEnCours.pts, ...(angleEnCours.suiveur ? [angleEnCours.suiveur] : [])];
               // Un seul côté posé : on montre ce côté ; avec le second, l'angle complet et son arc.

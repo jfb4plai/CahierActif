@@ -1,7 +1,7 @@
 import type { Niveau, Objet } from './types';
 
 export type OutilId =
-  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'construire' | 'transformer' | 'figures-angles' | 'trigo' | 'gomme-objet' | 'gomme-partielle' | 'texte'
+  | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'construire' | 'transformer' | 'figures-angles' | 'trigo' | 'gomme-objet' | 'gomme-partielle' | 'flouter' | 'texte'
   | 'operation' | 'fraction' | 'expression' | 'repere' | 'tableau';
 export type GroupeId = 'choisir' | 'ecrire' | 'geometrie' | 'maths' | 'corriger';
 export type Outil = { id: OutilId; libelle: string; aide: string; niveaux: Niveau[]; groupe: GroupeId };
@@ -19,7 +19,7 @@ const GROUPE_DE: Record<OutilId, GroupeId> = {
   stylo: 'ecrire', surligneur: 'ecrire', texte: 'ecrire', tableau: 'ecrire',
   figure: 'geometrie', formes: 'geometrie', droite: 'geometrie', angle: 'geometrie', construire: 'geometrie', transformer: 'geometrie', 'figures-angles': 'geometrie', trigo: 'geometrie',
   operation: 'maths', fraction: 'maths', expression: 'maths', repere: 'maths',
-  'gomme-objet': 'corriger', 'gomme-partielle': 'corriger',
+  'gomme-objet': 'corriger', 'gomme-partielle': 'corriger', flouter: 'corriger',
 };
 
 const TOUS: Niveau[] = ['p1p2', 'p3p6', 'secondaire'];
@@ -39,6 +39,7 @@ export const OUTILS: Outil[] = [
   { id: 'trigo', libelle: 'Cercle trigo', aide: 'Cercle trigonométrique : toucher la page pour le poser, puis le cercle pour déplacer le point', niveaux: ['secondaire'], groupe: GROUPE_DE.trigo },
   { id: 'gomme-objet', libelle: 'Gomme', aide: 'Toucher un trait ou un texte pour l’effacer en entier', niveaux: TOUS, groupe: GROUPE_DE['gomme-objet'] },
   { id: 'gomme-partielle', libelle: 'Gomme fine', aide: 'Effacer seulement une partie d’un trait', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['gomme-partielle'] },
+  { id: 'flouter', libelle: 'Flouter', aide: 'Glisser un rectangle sur ce qu’il faut cacher, puis confirmer : le flou est définitif', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['flouter'] },
   { id: 'texte', libelle: 'Texte', aide: 'Toucher la page pour écrire au clavier ; glisser un texte pour le déplacer', niveaux: TOUS, groupe: GROUPE_DE['texte'] },
   { id: 'tableau', libelle: 'Tableau', aide: 'Toucher la page pour poser un tableau (lignes × colonnes) ; toucher un tableau pour le remplir ou ajouter des lignes et des colonnes', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['tableau'] },
   { id: 'operation', libelle: 'Opération', aide: 'Toucher la page pour poser une opération en colonnes ; toucher une opération pour la compléter', niveaux: TOUS, groupe: GROUPE_DE['operation'] },

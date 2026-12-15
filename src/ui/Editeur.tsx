@@ -9,7 +9,7 @@ import { pxParMm, zoomAjuste, zoomPourOperation } from '../lib/units';
 import type { Reglages } from '../lib/reglages';
 import { appliquerProfil, libelleProfil, lierProfil, lireProfils, propagerProfil, trierProfils } from '../lib/profils';
 import { versCahier } from '../fichier/cahier';
-import { annuler, creer, peutAnnuler, peutRetablir, pousser, retablir, type Historique } from '../model/history';
+import { annuler, creer, definitif, peutAnnuler, peutRetablir, pousser, retablir, type Historique } from '../model/history';
 import { COULEURS_SURLIGNEUR, SURLIGNEUR_EPAISSEUR_MM } from '../lib/couleurs';
 import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILLE_TEXTE_DEFAUT_PT } from '../model/texte';
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
@@ -32,6 +32,10 @@ import { borneY, HAUTEUR_LIGNE_CACHE_MM, LIGNES_CACHE_DEFAUT, yInitial, type Cac
 import { centrerLoupe, FACTEUR_LOUPE_DEFAUT, type Loupe } from '../model/loupe';
 import { BandeauReglages, BarreBas } from './BandeauReglages';
 import { VerrouContexte } from './DialogueCode';
+import { DialogueFlou } from './DialogueFlou';
+import { flouterDoc } from '../lib/flouSource';
+import { objetsTouchesParZone, sansFlouSiVierge } from '../model/flou';
+import type { Boite } from '../model/boites';
 import { LARGEUR_COLONNE_PX } from './ColonneOutils';
 import { ColonneRepliable, LARGEUR_BANDE_PX } from './ColonneRepliable';
 import { usePeek } from './usePeek';
@@ -45,10 +49,12 @@ import { Calculatrice } from './Calculatrice';
 import { appliquerSurSelection } from '../lib/selectionTexte';
 import { CALCULATRICE, estActif, outilsActifs } from '../model/reglageOutils';
 
-type Action = { type: 'commit'; doc: CahierDoc } | { type: 'profil'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
+type Action = { type: 'commit'; doc: CahierDoc } | { type: 'definitif'; doc: CahierDoc } | { type: 'profil'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
 
 function reducteur(h: Historique<CahierDoc>, a: Action): Historique<CahierDoc> {
   if (a.type === 'commit') return pousser(h, a.doc);
+  // Floutage : l'ancienne version est détruite, Annuler ne doit pas la ramener.
+  if (a.type === 'definitif') return definitif(h, a.doc);
   // Changer de profil n'est pas un geste d'écriture : il n'entre pas dans Annuler / Rétablir.
   if (a.type === 'profil') return propagerProfil(h, a.doc);
   return a.type === 'annuler' ? annuler(h) : retablir(h);
@@ -256,6 +262,32 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
     const d = typeof maj === 'function' ? maj(dernier.current) : maj;
     dernier.current = d;
     dispatch({ type: 'commit', doc: d });
+  };
+
+  // Outil Flouter : le rectangle tracé attend une confirmation ; rien ne change avant « Flouter ».
+  const [flouEnAttente, setFlouEnAttente] = useState<{ page: number; zone: Boite } | null>(null);
+  const [flouEtat, setFlouEtat] = useState<{ enCours: boolean; erreur: string | null }>({ enCours: false, erreur: null });
+  const monte = useRef(true);
+  useEffect(() => { monte.current = true; return () => { monte.current = false; }; }, []);
+  const confirmerFlou = async () => {
+    if (!flouEnAttente || flouEtat.enCours) return;
+    setFlouEtat({ enCours: true, erreur: null });
+    for (const valider of validations.current.values()) valider(); // une saisie ouverte entre dans le document avant le flou
+    const base = dernier.current;
+    try {
+      const nouveau = await flouterDoc(base, flouEnAttente.page, flouEnAttente.zone);
+      const pdfNeuf = nouveau.source.type === 'pdf' ? await ouvrirPdf(nouveau.source.data) : null;
+      if (!monte.current) return; // éditeur fermé pendant le traitement : on n'écrit rien par-dessus
+      dernier.current = nouveau;
+      dispatch({ type: 'definitif', doc: nouveau });
+      if (pdfNeuf) setPdf(pdfNeuf);
+      enregistrer(); // tout de suite : l'ancienne version ne doit pas rester dans la sauvegarde automatique
+      setFlouEnAttente(null);
+      setFlouEtat({ enCours: false, erreur: null });
+      setMessage({ type: 'info', texte: 'Zone floutée. Annuler ne revient plus avant ce moment.' });
+    } catch {
+      if (monte.current) setFlouEtat({ enCours: false, erreur: 'Floutage impossible. Le document n’a pas changé.' });
+    }
   };
 
   // Outils Sélectionner, Formes et Droite : les objets choisis se modifient par la barre (couleur, épaisseur, grouper, supprimer…).
@@ -500,7 +532,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,
     reglageDroite: barreDroite,
-    actifs: outilsActifs(reglages.niveau, reglages.outils),
+    actifs: sansFlouSiVierge(outilsActifs(reglages.niveau, reglages.outils), doc.source),
     calculatrice: estActif(CALCULATRICE, reglages.niveau, reglages.outils) ? { ouverte: calcOuverte, basculer: () => setCalcOuverte(o => !o) } : undefined,
     trigo: outil === 'trigo' ? { ...reglageTrigo, onChoisir: r => setReglageTrigo(v => ({ ...v, ...r })) } : undefined,
     figuresAngles: outil === 'figures-angles' ? { ...reglageAngles, onChoisir: r => setReglageAngles(v => ({ ...v, ...r })) } : undefined,
@@ -621,6 +653,8 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
             choixMultiple={choixMultiple}
             ordreModifier={ordreModifier}
             onSelection={ids => setSelection(ids.length > 0 ? { page: i, ids } : null)}
+            onFlou={(pageIndex, zone) => { setFlouEtat({ enCours: false, erreur: null }); setFlouEnAttente({ page: pageIndex, zone }); }}
+            zoneFlou={flouEnAttente?.page === i ? flouEnAttente.zone : null}
             onCommit={commit}
             onActive={() => {
               validerAutres(i);
@@ -715,6 +749,10 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
           </div>
         )}
       </div>
+      {flouEnAttente && (
+        <DialogueFlou nbAnnotations={objetsTouchesParZone(doc.pages[flouEnAttente.page].objets, flouEnAttente.zone).length}
+          enCours={flouEtat.enCours} erreur={flouEtat.erreur} onConfirmer={() => void confirmerFlou()} onAnnuler={() => setFlouEnAttente(null)} />
+      )}
       {message && (
         <div className={message.type === 'erreur' ? 'plai-error' : 'plai-banner'} role="alert">
           {message.texte} <button type="button" className="min-h-[44px] min-w-[44px] underline" onClick={() => setMessage(null)}>Fermer</button>

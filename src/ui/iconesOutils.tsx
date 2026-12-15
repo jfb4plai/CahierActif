@@ -23,6 +23,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   transformer: <><path d="M12 3v18" strokeDasharray="3 3" /><path d="M9 7L3 17h6z" /><path d="M15 7l6 10h-6z" /></>,
   'figures-angles': <><path d="M3 19L19 5" /><path d="M3 8l17 9" /><path d="M14 9.5a4 4 0 0 1 1 5" /></>,
   trigo: <><circle cx="12" cy="12" r="8" /><path d="M2 12h20M12 2v20M12 12l5.5-5.8V12" /></>,
+  flouter: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 12h16M12 4v16" /><rect x="4" y="4" width="8" height="8" fill="currentColor" stroke="none" /><rect x="12" y="12" width="8" height="8" fill="currentColor" stroke="none" /></>,
   'gomme-objet': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h9" /></>,
   'gomme-partielle': <><path d="M3.5 14l8-8.5 7 7-6 6.5H8z" /><path d="M11 20h2M15 20h2M19 20h1" /></>,
   texte: <><path d="M5 7V5h14v2" /><path d="M12 5v14" /><path d="M9 19h6" /></>,
