@@ -73,6 +73,7 @@
     <li><a href="#installation">Installer l'application</a></li>
     <li><a href="#eleve">Pour l'élève</a></li>
     <li><a href="#dossiers">Dossiers et sous-dossiers</a></li>
+    <li><a href="#rendre">Rendre son travail (PDF, Drive)</a></li>
     <li><a href="#enseignant">Pour l'enseignant</a></li>
     <li><a href="#profils">Profils de réglages</a></li>
     <li><a href="#prediction">Prédiction de mots</a></li>
@@ -495,7 +496,7 @@
   <h3 id="e6">6. Finir et rendre son travail</h3>
   <ul>
     <li>Le travail est enregistré tout seul sur l'appareil.</li>
-    <li>Toucher <span class="bouton">Exporter en PDF</span> pour rendre le travail ou l'imprimer. Les annotations ne se modifient plus ensuite.</li>
+    <li>Toucher <span class="bouton">Exporter en PDF</span> pour rendre le travail ou l'imprimer. Les annotations ne se modifient plus ensuite. Où va le fichier et comment le déposer chez l'enseignant : voir <a href="#rendre">Rendre son travail</a>.</li>
     <li>Toucher <span class="bouton">Enregistrer un fichier .cahier</span> pour continuer plus tard ou sur un autre appareil. Seul CahierActif rouvre ce fichier.</li>
     <li>Toucher <span class="bouton">Retour à mes documents</span> pour quitter le document.</li>
   </ul>
@@ -505,7 +506,7 @@
     <thead><tr><th scope="col"></th><th scope="col">Enregistrement automatique</th><th scope="col">Exporter en PDF</th><th scope="col">Fichier .cahier</th></tr></thead>
     <tbody>
       <tr><th scope="row">Comment</th><td>Tout seul, sans bouton.</td><td>Bouton <span class="bouton">Exporter en PDF</span>.</td><td>Bouton <span class="bouton">Enregistrer un fichier .cahier</span>.</td></tr>
-      <tr><th scope="row">Où</th><td>Dans la mémoire de l'appareil, à l'intérieur de l'application. Pas de fichier visible dans « Fichiers ».</td><td>Un fichier, téléchargé ou partagé.</td><td>Un fichier, téléchargé ou partagé.</td></tr>
+      <tr><th scope="row">Où</th><td>Dans la mémoire de l'appareil, à l'intérieur de l'application. Pas de fichier visible dans « Fichiers ».</td><td>Un fichier. Selon l'appareil : la feuille de partage (l'élève choisit où le mettre) ou le dossier Téléchargements. Voir <a href="#rendre">Rendre son travail</a>.</td><td>Un fichier, même fonctionnement que le PDF.</td></tr>
       <tr><th scope="row">Modifiable ensuite</th><td>Oui.</td><td>Non : les annotations sont figées dans le PDF.</td><td>Oui, avec <span class="bouton">Reprendre un fichier</span>.</td></tr>
       <tr><th scope="row">S'ouvre avec</th><td>CahierActif, sur cet appareil.</td><td>N'importe quel lecteur de PDF.</td><td>CahierActif seulement.</td></tr>
       <tr><th scope="row">Sert à</th><td>Travailler au jour le jour.</td><td>Rendre le travail ou l'imprimer.</td><td>Continuer sur un autre appareil, ou faire une copie de secours.</td></tr>
@@ -513,6 +514,53 @@
   </table>
   </div>
   <div class="note">Sur iPad, l'enregistrement automatique peut être effacé après quelques jours sans utilisation si l'application n'est pas installée sur l'écran d'accueil. Si l'application affiche « Sauvegarde impossible », enregistrer un fichier .cahier. Avant de vider ou de changer d'appareil, faire aussi un fichier .cahier.</div>
+</section>
+
+<section class="carte" aria-labelledby="rendre">
+  <h3 id="rendre">Rendre son travail (PDF, Drive)</h3>
+  <p>CahierActif n'envoie rien tout seul : ni vers l'enseignant, ni vers Drive. Il fabrique un fichier PDF, puis c'est l'élève qui le place quelque part.</p>
+
+  <h4>1. Le nom du fichier</h4>
+  <ul>
+    <li>Le fichier porte le <strong>titre du document</strong>, suivi de .pdf.</li>
+    <li>Un titre automatique donne un nom impossible à reconnaître. Exemple : « Feuille photographiée, 15/12 à 21:49 » devient <em>Feuille photographiée, 15 - 12 à 21 - 49.pdf</em>.</li>
+    <li>Avant d'exporter, toucher <span class="bouton">Retour à mes documents</span>, puis <span class="bouton">Renommer</span> sur le document. Écrire ce que l'enseignant demande (par exemple le code de l'élève, la classe, l'exercice). Pas de nom complet si l'enseignant a prévu des codes.</li>
+  </ul>
+
+  <h4>2. Où le fichier se retrouve après <span class="bouton">Exporter en PDF</span></h4>
+  <div class="defilement">
+  <table>
+    <thead><tr><th scope="col">Appareil</th><th scope="col">Ce qui s'affiche</th><th scope="col">Où est le fichier</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">iPad</th><td>La feuille de partage d'Apple.</td><td>Nulle part tant que l'élève ne choisit pas une destination. Pour le garder : <span class="bouton">Enregistrer dans Fichiers</span>, puis un dossier (<em>Sur mon iPad</em>, ou iCloud Drive si la synchronisation est active). Si la feuille est fermée sans choix, aucun fichier n'est créé.</td></tr>
+      <tr><th scope="row">Tablette ou téléphone Android</th><td>La feuille de partage d'Android.</td><td>Nulle part tant que l'élève ne choisit pas une destination : <span class="bouton">Drive</span>, <span class="bouton">Fichiers</span>, Teams, courrier… Fermée sans choix : aucun fichier.</td></tr>
+      <tr><th scope="row">Ordinateur, Chromebook</th><td>Souvent rien : le navigateur télécharge le fichier. Sur certains, la feuille de partage s'affiche aussi.</td><td>Le dossier <em>Téléchargements</em> de l'appareil (sauf réglage du navigateur qui demande l'emplacement à chaque fois).</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>L'application n'affiche aucun message de confirmation après l'export. <strong>Vérifier que le fichier est bien là</strong> (dans Fichiers, Téléchargements ou Drive) avant de fermer.</p>
+
+  <h4>3. Déposer le PDF dans un dossier Drive partagé par l'enseignant</h4>
+  <p><strong>Avant, côté enseignant :</strong></p>
+  <ul>
+    <li>Partager le dossier avec le compte de l'élève, avec le rôle <strong>Éditeur</strong>. Un élève « Lecteur » ne peut pas y déposer de fichier.</li>
+    <li>Savoir que, selon le réglage du dossier, chaque élève peut voir les fichiers des autres.</li>
+  </ul>
+  <p><strong>Méthode sûre, en deux temps (iPad, Android) :</strong></p>
+  <ul>
+    <li>Toucher <span class="bouton">Exporter en PDF</span>, puis enregistrer le fichier (<span class="bouton">Enregistrer dans Fichiers</span> sur iPad).</li>
+    <li>Ouvrir l'application <strong>Google Drive</strong>, connectée avec le compte auquel le dossier a été partagé.</li>
+    <li>Toucher <span class="bouton">Partagés avec moi</span>, puis le dossier de l'enseignant.</li>
+    <li>Toucher <span class="bouton">+</span>, puis <span class="bouton">Importer</span>, puis choisir le PDF.</li>
+    <li>Vérifier : le fichier apparaît dans la liste du dossier.</li>
+  </ul>
+  <p><strong>Méthode directe, si l'application Drive est installée :</strong> dans la feuille de partage, toucher l'icône <span class="bouton">Drive</span> (parfois sous <span class="bouton">Plus</span>), puis choisir le dossier de destination. Selon la version de Drive, un dossier partagé avec l'élève n'est pas toujours proposé dans cette liste : utiliser alors la méthode sûre.</p>
+  <p><strong>Sur ordinateur :</strong> ouvrir drive.google.com, toucher <span class="bouton">Partagés avec moi</span>, ouvrir le dossier, puis glisser le PDF depuis le dossier Téléchargements (ou <span class="bouton">Nouveau</span>, puis <span class="bouton">Importer un fichier</span>).</p>
+  <p>Avec OneDrive, Teams ou Smartschool, le principe est le même : enregistrer le PDF sur l'appareil, puis le déposer avec l'application de la plateforme.</p>
+  <div class="note"><strong>Non essayé.</strong> Ces étapes décrivent le fonctionnement habituel de Drive et des tablettes. Les libellés changent d'une version à l'autre. Elles n'ont pas été essayées sur un iPad ou une tablette Android avec un vrai dossier partagé. Faire un essai avec un élève avant de compter dessus.</div>
+
+  <h4>Le fichier .cahier, lui, ne se rend pas</h4>
+  <p>Le fichier .cahier ne s'ouvre qu'avec CahierActif. Il sert à continuer son travail sur un autre appareil ou à faire une copie de secours. Pour <em>rendre</em> un travail à l'enseignant : le PDF.</p>
 </section>
 
 <!-- ===================== ENSEIGNANT ===================== -->
@@ -526,7 +574,7 @@
     <li>Un PDF protégé par mot de passe ou abîmé affiche un message clair au lieu de s'ouvrir.</li>
     <li>Une feuille papier peut être photographiée : une photo devient une page.</li>
   </ul>
-  <p>Pour récupérer le travail : l'élève exporte en PDF (envoi par Teams ou mail) ou en fichier <strong>.cahier</strong>.</p>
+  <p>Pour récupérer le travail : l'élève exporte en PDF, l'enregistre sur l'appareil, puis le dépose dans le dossier prévu (Drive, Teams, mail). Le dossier Drive doit être partagé avec l'élève en <strong>Éditeur</strong>. Dire aux élèves comment nommer le fichier. Détail : <a href="#rendre">Rendre son travail</a>. Le fichier <strong>.cahier</strong> ne sert pas à rendre un travail : seul CahierActif l'ouvre.</p>
 </section>
 
 <section class="carte" aria-labelledby="p2">
