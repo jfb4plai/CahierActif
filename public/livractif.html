@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LivrActif : lire un livre à voix haute, phrase surlignée</title>
+<meta name="description" content="LivrActif, l'application sœur de CahierActif : la voix lit le livre, la phrase lue s'allume dans le texte.">
+<style>
+  :root { --teal:#0f6e56; --bg:#faf9f7; --text:#1a1814; --text2:#55514a; --border:#d9d6cc; --teal-bg:#e7f4ef; --teal-border:#9fd1c1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:18px/1.6 'DM Sans',Arial,sans-serif; }
+  header { background:#fff; border-bottom:1px solid var(--border); padding:10px 16px; display:flex; align-items:center; gap:14px; }
+  header img { height:32px; width:auto; }
+  header strong { font-family:'DM Serif Display',Georgia,serif; font-weight:400; font-size:1.3rem; }
+  main { max-width:640px; margin:24px auto; padding:0 16px; }
+  .teaser { background:var(--teal-bg); border:1px solid var(--teal-border); border-radius:16px; padding:1.25rem; }
+  h1 { font-family:'DM Serif Display',Georgia,serif; font-weight:400; font-size:28px; line-height:1.2; margin:0; }
+  .teaser > p { margin:.5rem 0 1rem; }
+  ul { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
+  li { background:#fff; border-radius:12px; padding:.75rem 1rem; line-height:1.4; }
+  li strong { color:var(--teal); }
+  .suite { margin-top:1.25rem; color:var(--text2); }
+  a { color:var(--teal); }
+  a:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+  footer { max-width:640px; margin:0 auto; padding:16px; color:var(--text2); font-size:16px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/plai-logo.jpg" alt="PLAI">
+  <strong>LivrActif</strong>
+</header>
+<main>
+  <section class="teaser" aria-labelledby="t">
+    <h1 id="t">Ton livre, à ta façon.</h1>
+    <p>Quatre façons d’entrer dans ton livre. Tu peux en changer quand tu veux.</p>
+    <ul>
+      <li><strong>Écoute</strong> : la voix lit le livre pour toi.</li>
+      <li><strong>Lis</strong> : la phrase lue s’allume dans le texte.</li>
+      <li><strong>Cherche</strong> : retrouve un passage que tu as déjà entendu.</li>
+      <li><strong>Annote</strong> : surligne, ou écris une note qui reste sur ton appareil.</li>
+    </ul>
+  </section>
+  <p class="suite">LivrActif est l’application sœur de CahierActif : elle lit un livre à voix haute, hors connexion, sans compte. Le livre est préparé par l’enseignant. Aucune donnée ne quitte l’appareil.</p>
+  <p class="suite"><a href="https://livractif.jfb4plai.com">Ouvrir LivrActif ↗</a> · <a href="/">Retour à CahierActif</a></p>
+</main>
+<footer>LivrActif · PLAI · Pôle Territorial de la Ville de Liège</footer>
+</body>
+</html>
