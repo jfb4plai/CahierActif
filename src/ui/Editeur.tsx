@@ -22,6 +22,7 @@ import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
+import urlPoliceSymboles from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import { ouvrirPdf, type PDFDocumentProxy } from '../pdf/pdfjs';
 import type { StorageAdapter } from '../storage/adapter';
 import { BarreOutils, COULEURS, EPAISSEURS, type PropsOutils } from './BarreOutils';
@@ -488,6 +489,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
         setMessage({ type: 'info', texte: 'Attention : ce PDF contient des pages tournées, les annotations peuvent être décalées dans l’export.' });
       }
       const octets = await exporterPdf(doc, {
+        policeSymboles: () => fetch(urlPoliceSymboles).then(r => { if (!r.ok) throw new Error('police'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)),
         rendreExpression: o => import('../maths/rasteriser').then(m => m.rasteriserExpression(o)),
       });
       await partagerOuTelecharger(new Blob([new Uint8Array(octets)], { type: 'application/pdf' }), `${nomFichier(doc.titre)}.pdf`);

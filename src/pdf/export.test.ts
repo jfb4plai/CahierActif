@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { exporterPdf } from './export';
@@ -18,7 +19,24 @@ async function source(): Promise<ArrayBuffer> {
   return o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength) as ArrayBuffer;
 }
 
+const police = async () => new Uint8Array(readFileSync('node_modules/dejavu-fonts-ttf/ttf/DejaVuSans.ttf'));
+
+const docSymboles = (texte: string) =>
+  ajouterObjet(nouveauDocVierge('S', 'secondaire'), 0, { id: 't', type: 'texte', x: 20, y: 30, largeur: 150, texte, taillePt: 14, couleur: '#000000' });
+
 describe('exporterPdf', () => {
+  it('écrit tous les symboles avec la police de repli', async () => {
+    const s = '≠ ≤ ≥ π ∠ ∥ ⊥ Σ ∫';
+    const t = await texteDe(await exporterPdf(docSymboles(s), { policeSymboles: police }), 1);
+    for (const ch of s.replaceAll(' ', '')) expect(t).toContain(ch);
+    expect(t).not.toContain('?');
+  });
+
+  it('police de repli introuvable : « ? », pas d’erreur', async () => {
+    const out = await exporterPdf(docSymboles('a ≠ b'), { policeSymboles: async () => { throw new Error('hors ligne'); } });
+    expect(await texteDe(out, 1)).toContain('?');
+  });
+
   it('écrit la droite graduée avec ses deux bouts seulement', async () => {
     const d = ajouterObjet(nouveauDocVierge('G', 'p3p6'), 0, creerGraduee(20, 40, { depart: 3, pas: 1, sections: 4 }, '#000000', 210));
     const t = await texteDe(await exporterPdf(d), 1);
@@ -33,7 +51,7 @@ describe('exporterPdf', () => {
     d = ajouterObjet(d, 0, { id: 's', type: 'trait', points: [{ x: 10, y: 10 }, { x: 50, y: 60 }], couleur: '#dc2626', epaisseur: 0.8 });
     const out = await exporterPdf(d);
     expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
-    expect(await texteDe(out, 1)).toContain('Réponse élève ? 3');
+    expect(await texteDe(out, 1)).toContain('Réponse élève ? 3'); // sans police de repli
   });
 
   it('ne modifie pas les octets source du document', async () => {

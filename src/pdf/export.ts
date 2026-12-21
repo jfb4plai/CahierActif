@@ -1,4 +1,5 @@
 import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { DEMI_CROIX_MM, chevron, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
 import { ptVersMm } from '../lib/units';
@@ -7,10 +8,27 @@ import { cheminsPage } from '../model/formes';
 import { epaisseurSouligne, interligneDe, mettreEnPage } from '../model/texte';
 import { motifFond } from '../model/fonds';
 import type { CahierDoc, Objet, Page } from '../model/types';
-import { K, X, Y, couleur, encodable, origine } from './origine';
+import { K, X, Y, couleur, encodable, origine, segmenterRepli } from './origine';
 import { dessinerExpression, dessinerFraction, dessinerOperation, dessinerRepere, dessinerGraduee, dessinerTableau, type RendreExpression } from './exportMaths';
 
-export type OptionsExport = { rendreExpression?: RendreExpression };
+export type OptionsExport = {
+  rendreExpression?: RendreExpression;
+  /** Police (TTF) pour les caractères qu'Helvetica ne connaît pas ; chargée seulement si un texte en a besoin. */
+  policeSymboles?: () => Promise<Uint8Array>;
+};
+
+/** Police de repli incorporée (sous-ensemble) ; absente si inutile ou impossible à charger. */
+async function policeDeRepli(out: PDFDocument, doc: CahierDoc, font: PDFFont, charger?: () => Promise<Uint8Array>): Promise<PDFFont | undefined> {
+  const utile = doc.pages.some(p => p.objets.some(o => o.type === 'texte' && segmenterRepli(font, o.texte).some(s => s.repli)));
+  if (!utile || !charger) return undefined;
+  try {
+    const octets = await charger();
+    out.registerFontkit(fontkit);
+    return await out.embedFont(octets, { subset: true });
+  } catch {
+    return undefined; // hors ligne ou fichier illisible : l'export se fait quand même, avec des « ? »
+  }
+}
 
 function dessinerFond(p: PDFPage, page: Page) {
   const r0 = origine(p);
@@ -21,7 +39,7 @@ function dessinerFond(p: PDFPage, page: Page) {
   for (const r of m.ronds) p.drawCircle({ x: X(r0, r.x), y: Y(r0, r.y), size: r.r * K, color: couleur(r.couleur) });
 }
 
-function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras: PDFFont) {
+function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras: PDFFont, repli?: PDFFont) {
   const r0 = origine(p);
   if (o.type === 'trait') {
     if (o.points.length === 1) {
@@ -105,15 +123,20 @@ function dessinerObjet(p: PDFPage, o: Objet, font: PDFFont, page: Page, fontGras
   // Ligne de base : haut de la ligne + demi-interligne + jambage supérieur.
   const f = o.gras ? fontGras : font; // gras : Helvetica Bold (mêmes largeurs qu'Arial Gras)
   const taille = ptVersMm(o.taillePt);
-  const mesure = (s: string, g?: boolean) => {
-    const police = g === undefined ? f : g ? fontGras : font;
-    return (police.widthOfTextAtSize(encodable(police, s), 100) / 100) * taille;
-  };
+  const morceaux = (s: string, police: PDFFont) =>
+    (repli ? segmenterRepli(police, s) : [{ texte: s, repli: false }]).map(m =>
+      m.repli ? { texte: encodable(repli!, m.texte), police: repli! } : { texte: encodable(police, m.texte), police });
+  const mesure = (s: string, g?: boolean) =>
+    morceaux(s, g === undefined ? f : g ? fontGras : font).reduce((l, m) => l + (m.police.widthOfTextAtSize(m.texte, 100) / 100) * taille, 0);
   const decalage = (interligneDe(o) / 2 + 0.3) * o.taillePt;
   for (const ligne of mettreEnPage(o, mesure).lignes) {
     for (const seg of ligne.segments) {
       const police = seg.gras === undefined ? f : seg.gras ? fontGras : font;
-      p.drawText(encodable(police, seg.texte), { x: X(r0, o.x + seg.x), y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font: police, color: couleur(seg.couleur ?? o.couleur) });
+      let x = X(r0, o.x + seg.x);
+      for (const m of morceaux(seg.texte, police)) {
+        p.drawText(m.texte, { x, y: Y(r0, o.y + ligne.y) - decalage, size: o.taillePt, font: m.police, color: couleur(seg.couleur ?? o.couleur) });
+        x += m.police.widthOfTextAtSize(m.texte, o.taillePt);
+      }
     }
     for (const u of ligne.soulignes ?? []) {
       p.drawLine({
@@ -161,13 +184,14 @@ export async function exporterPdf(doc: CahierDoc, options: OptionsExport = {}): 
   out.setCreator('CahierActif (PLAI)');
   const font = await out.embedFont(StandardFonts.Helvetica);
   const fontGras = await out.embedFont(StandardFonts.HelveticaBold);
+  const repli = await policeDeRepli(out, doc, font, options.policeSymboles);
   for (let i = 0; i < doc.pages.length; i++) {
     const page = doc.pages[i];
     const p = out.getPage(i);
     dessinerFond(p, page);
     for (const o of page.objets) {
       if (o.type === 'expression') await dessinerExpression(p, origine(p), o, font, out, options.rendreExpression);
-      else dessinerObjet(p, o, font, page, fontGras);
+      else dessinerObjet(p, o, font, page, fontGras, repli);
     }
   }
   return out.save();

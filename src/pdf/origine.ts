@@ -33,3 +33,18 @@ export function encodable(font: PDFFont, texte: string): string {
     })
     .join('');
 }
+
+/**
+ * Découpe un texte en morceaux écrits par la police du texte ou par la police de repli (symboles mathématiques).
+ * Sans police de repli, un seul morceau : `encodable` mettra des « ? ».
+ */
+export function segmenterRepli(font: PDFFont, texte: string): { texte: string; repli: boolean }[] {
+  const out: { texte: string; repli: boolean }[] = [];
+  for (const ch of texte) {
+    const repli = ch !== '\n' && encodable(font, ch) !== ch;
+    const dernier = out[out.length - 1];
+    if (dernier && dernier.repli === repli) dernier.texte += ch;
+    else out.push({ texte: ch, repli });
+  }
+  return out;
+}
