@@ -2,7 +2,8 @@ import { nouvelId } from '../model/types';
 import type { Fond, Graduee } from '../model/types';
 import { calerAxe, GRILLE_FOND } from './repere';
 
-export type ParamsGraduee = { depart: number; pas: number; sections: number };
+/** `carreaux` : carreaux du quadrillage entre deux graduations (absent : page sans quadrillage). */
+export type ParamsGraduee = { depart: number; pas: number; sections: number; carreaux?: number };
 
 export const SECTIONS_MAX = 20;
 export const LONGUEUR_MAX_MM = 160;
@@ -17,15 +18,39 @@ export function lireNombre(s: string): number {
   return t === '' ? NaN : Number(t);
 }
 
-export function parametresValides(p: ParamsGraduee): string | null {
+export const CARREAUX_MAX = 10;
+export const longueurMax = (largeurPage: number) => Math.min(LONGUEUR_MAX_MM, largeurPage - 2 * BORD_MM);
+
+export function parametresValides(p: ParamsGraduee, grille?: { fond: Fond; largeurPage: number }): string | null {
   if (!Number.isFinite(p.depart)) return 'Écrire le nombre de départ.';
   if (!Number.isFinite(p.pas) || p.pas <= 0) return 'Écrire un pas plus grand que 0.';
   if (!Number.isInteger(p.sections) || p.sections < 1 || p.sections > SECTIONS_MAX) return `Choisir de 1 à ${SECTIONS_MAX} sections.`;
+  if (grille && p.carreaux !== undefined) {
+    if (!Number.isInteger(p.carreaux) || p.carreaux < 1 || p.carreaux > CARREAUX_MAX) return `Choisir de 1 à ${CARREAUX_MAX} carreaux par graduation.`;
+    const mm = p.carreaux * (GRILLE_FOND[grille.fond]?.px ?? 0) * p.sections;
+    if (mm > longueurMax(grille.largeurPage)) return `La droite ferait ${Math.round(mm / 10)} cm, la page n'en offre que ${Math.floor(longueurMax(grille.largeurPage) / 10)}. Moins de sections ou moins de carreaux par graduation.`;
+  }
   return null;
 }
 
-export function creerGraduee(x: number, y: number, p: ParamsGraduee, couleur: string, largeurPage: number): Graduee {
-  const longueurMm = Math.min(LONGUEUR_MAX_MM, largeurPage - 2 * BORD_MM);
+/** Fond du quadrillage sur lequel la droite se cale : une page vierge sans fond reçoit le quadrillé 5 mm. */
+export function fondDeLaDroite(fondPage: Fond, vierge: boolean): Fond {
+  return fondPage === 'aucun' && vierge ? 'quadrille5' : fondPage;
+}
+
+/** Une graduation vaut 1 cm quand c'est possible (2 carreaux de 5 mm), sinon 1 carreau. */
+export const carreauxParDefaut = (fond: Fond): number => (GRILLE_FOND[fond]?.px === 5 ? 2 : 1);
+
+export function libelleGraduation(fond: Fond, carreaux: number): string {
+  const px = GRILLE_FOND[fond]?.px ?? 0;
+  const mm = carreaux * px;
+  const long = mm % 10 === 0 ? `${mm / 10} cm` : mm === 15 || mm === 25 ? `${mm / 10} cm`.replace('.', ',') : `${mm} mm`;
+  const unite = fond === 'pointe' ? 'écart' : 'carreau';
+  return `1 graduation = ${long} = ${carreaux} ${unite}${carreaux > 1 ? 'x' : ''} de ${px} mm`.replace('écartx', 'écarts');
+}
+
+export function creerGraduee(x: number, y: number, p: ParamsGraduee, couleur: string, largeurPage: number, sectionMm?: number): Graduee {
+  const longueurMm = sectionMm ? sectionMm * p.sections : longueurMax(largeurPage);
   return {
     id: nouvelId(), type: 'graduee', couleur, longueurMm,
     x: Math.max(0, Math.min(x, largeurPage - BORD_MM - longueurMm)), y,
@@ -55,7 +80,7 @@ export function graduations(o: Graduee): { x: number; valeur: string; affichee: 
 export function caler(o: Graduee, fond: Fond, largeurPage: number, hauteurPage: number): Graduee {
   const g = GRILLE_FOND[fond];
   if (!g) return o;
-  const carreaux = Math.floor(o.longueurMm / o.sections / g.px);
+  const carreaux = Math.floor(o.longueurMm / o.sections / g.px + 1e-9);
   const longueurMm = carreaux ? carreaux * g.px * o.sections : o.longueurMm;
   const zero = -o.depart / o.pas;
   const i = Number.isInteger(zero) && zero >= 0 && zero <= o.sections ? zero : 0;

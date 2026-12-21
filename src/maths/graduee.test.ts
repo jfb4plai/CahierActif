@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { caler, HAUTEUR_MM, AXE_MM, creerGraduee, graduations, lireNombre, parametresValides } from './graduee';
+import { caler, HAUTEUR_MM, AXE_MM, carreauxParDefaut, creerGraduee, fondDeLaDroite, graduations, libelleGraduation, lireNombre, parametresValides } from './graduee';
 
 const base = { depart: 0, pas: 1, sections: 10 };
 
@@ -61,5 +61,33 @@ describe('calage sur le quadrillage, comme le repère', () => {
   });
   it('ne bouge rien sans quadrillage', () => {
     expect(poser(0, 10, 'aucun')).toMatchObject({ x: 33, y: 47, longueurMm: 160 });
+  });
+});
+
+describe('longueur choisie en carreaux par graduation', () => {
+  it('une graduation vaut le nombre de carreaux demandé : 0 à 10, 2 carreaux de 5 mm = 1 cm', () => {
+    const g = creerGraduee(20, 40, { ...base, carreaux: 2 }, '#000', 210, 10);
+    expect(g.longueurMm).toBe(100);
+    expect(caler(g, 'quadrille5', 210, 297).longueurMm).toBe(100);
+  });
+  it('propose 2 carreaux en 5 mm, 1 en 1 cm et en Seyes', () => {
+    expect([carreauxParDefaut('quadrille5'), carreauxParDefaut('quadrille10'), carreauxParDefaut('seyes')]).toEqual([2, 1, 1]);
+  });
+  it('une page vierge sans fond reçoit le quadrillé 5 mm ; un PDF sans fond reste sans grille', () => {
+    expect(fondDeLaDroite('aucun', true)).toBe('quadrille5');
+    expect(fondDeLaDroite('aucun', false)).toBe('aucun');
+    expect(fondDeLaDroite('seyes', true)).toBe('seyes');
+  });
+  it('écrit ce que vaut une graduation', () => {
+    expect(libelleGraduation('quadrille5', 2)).toBe('1 graduation = 1 cm = 2 carreaux de 5 mm');
+    expect(libelleGraduation('quadrille10', 1)).toBe('1 graduation = 1 cm = 1 carreau de 10 mm');
+    expect(libelleGraduation('seyes', 1)).toBe('1 graduation = 8 mm = 1 carreau de 8 mm');
+    expect(libelleGraduation('quadrille5', 3)).toBe('1 graduation = 1,5 cm = 3 carreaux de 5 mm');
+  });
+  it('refuse une droite plus longue que la page, et un nombre de carreaux hors 1 à 10', () => {
+    const grille = { fond: 'quadrille5' as const, largeurPage: 210 };
+    expect(parametresValides({ ...base, sections: 20, carreaux: 2 }, grille)).toMatch(/page/);
+    expect(parametresValides({ ...base, carreaux: 0 }, grille)).not.toBeNull();
+    expect(parametresValides({ ...base, carreaux: 2 }, grille)).toBeNull();
   });
 });

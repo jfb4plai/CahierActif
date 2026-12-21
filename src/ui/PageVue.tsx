@@ -46,10 +46,11 @@ import { GradueeVue } from './GradueeVue';
 import { estModifiable } from '../model/modifiable';
 import { ENTETE_DROITE_MM, ENTETE_HAUT_MM, ENTETE_PT } from '../lib/entete';
 import { DialogueGraduee } from './maths/DialogueGraduee';
-import { caler as calerGraduee, creerGraduee } from '../maths/graduee';
+import { caler as calerGraduee, creerGraduee, fondDeLaDroite } from '../maths/graduee';
 import type { ReglagePrediction } from '../lib/reglages';
 import { DialogueOperation } from './maths/DialogueOperation';
 import type { Contenu } from '../lib/champTexte';
+import { GRILLE_FOND } from '../maths/repere';
 import { DialogueRepere } from './maths/DialogueRepere';
 import { DialogueTableau } from './maths/DialogueTableau';
 import { creerTableau } from '../maths/tableau';
@@ -1366,12 +1367,15 @@ export function PageVue(p: Props) {
       )}
       {dialogue?.type === 'graduee' && (
         <DialogueGraduee
+          fond={fondDeLaDroite(page.fond, estVierge())}
+          largeurPage={page.largeurMm}
           onAnnuler={() => setDialogue(null)}
           onValider={params => {
             setDialogue(null);
-            const droite = creerGraduee(dialogue.x, dialogue.y, params, p.couleur, page.largeurMm);
             // Comme le repère : le 0 tombe sur un coin du quadrillage ; une page vierge sans fond devient quadrillée.
-            const fond = page.fond === 'aucun' && estVierge() ? (droite.longueurMm / droite.sections < 10 ? 'quadrille5' : 'quadrille10') : page.fond;
+            const fond = fondDeLaDroite(page.fond, estVierge());
+            const px = GRILLE_FOND[fond]?.px;
+            const droite = creerGraduee(dialogue.x, dialogue.y, params, p.couleur, page.largeurMm, params.carreaux && px ? params.carreaux * px : undefined);
             const doc = fond !== page.fond ? changerFond(p.doc, p.pageIndex, fond) : p.doc;
             p.onCommit(ajouterObjet(doc, p.pageIndex, calerGraduee(droite, fond, page.largeurMm, page.hauteurMm)));
           }}
