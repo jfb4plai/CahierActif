@@ -1,5 +1,6 @@
 import { nouvelId } from '../model/types';
-import type { Graduee } from '../model/types';
+import type { Fond, Graduee } from '../model/types';
+import { calerAxe, GRILLE_FOND } from './repere';
 
 export type ParamsGraduee = { depart: number; pas: number; sections: number };
 
@@ -45,4 +46,23 @@ export function graduations(o: Graduee): { x: number; valeur: string; affichee: 
     valeur: String(Number((o.depart + i * o.pas).toFixed(d))).replace('.', ',').replace('-', '−'),
     affichee: o.nombres === true || i === 0 || i === o.sections,
   }));
+}
+
+/**
+ * Comme le repère : le 0 (ou le départ, si la droite ne passe pas par 0) tombe sur un coin du quadrillage, et chaque
+ * section fait un nombre entier de carreaux quand la place le permet.
+ */
+export function caler(o: Graduee, fond: Fond, largeurPage: number, hauteurPage: number): Graduee {
+  const g = GRILLE_FOND[fond];
+  if (!g) return o;
+  const carreaux = Math.floor(o.longueurMm / o.sections / g.px);
+  const longueurMm = carreaux ? carreaux * g.px * o.sections : o.longueurMm;
+  const zero = -o.depart / o.pas;
+  const i = Number.isInteger(zero) && zero >= 0 && zero <= o.sections ? zero : 0;
+  const ancre = (longueurMm * i) / o.sections;
+  return {
+    ...o, longueurMm,
+    x: calerAxe(o.x + ancre, o.x, longueurMm, largeurPage, g.x0, g.px),
+    y: calerAxe(o.y + AXE_MM, o.y, HAUTEUR_MM, hauteurPage, 0, g.py),
+  };
 }

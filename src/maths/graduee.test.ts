@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerGraduee, graduations, lireNombre, parametresValides } from './graduee';
+import { caler, HAUTEUR_MM, AXE_MM, creerGraduee, graduations, lireNombre, parametresValides } from './graduee';
 
 const base = { depart: 0, pas: 1, sections: 10 };
 
@@ -32,5 +32,34 @@ describe('droite graduée', () => {
     const o = creerGraduee(190, 20, base, '#000000', 210);
     expect(o.x).toBeGreaterThanOrEqual(0);
     expect(o.x + o.longueurMm).toBeLessThanOrEqual(208);
+  });
+});
+
+describe('calage sur le quadrillage, comme le repère', () => {
+  const poser = (depart: number, sections: number, fond: 'quadrille5' | 'quadrille10' | 'seyes' | 'aucun', x = 33, y = 47) =>
+    caler(creerGraduee(x, y, { depart, pas: 1, sections }, '#000', 210), fond, 210, 297);
+  const xDe = (g: ReturnType<typeof poser>, v: string) => g.x + graduations(g).find(t => t.valeur === v)!.x;
+
+  it('pose le 0 sur un coin du quadrillage, et chaque trait sur une ligne', () => {
+    const g = poser(0, 10, 'quadrille10');
+    expect([xDe(g, '0') % 10, (g.y + AXE_MM) % 10]).toEqual([0, 0]);
+    expect(graduations(g).map(t => (g.x + t.x) % 10)).toEqual(Array(11).fill(0));
+  });
+  it('cale le 0 même quand il est au milieu de la droite', () => {
+    const g = poser(-3, 6, 'quadrille5');
+    expect(xDe(g, '0') % 5).toBe(0);
+  });
+  it('en Seyes, compte à partir de la marge', () => {
+    const g = poser(0, 5, 'seyes', 60, 50);
+    expect([(xDe(g, '0') - 40) % 8, (g.y + AXE_MM) % 8]).toEqual([0, 0]);
+  });
+  it('reste dans la page', () => {
+    const g = poser(0, 20, 'quadrille10', 205, 295);
+    expect(g.x).toBeGreaterThanOrEqual(0);
+    expect(g.x + g.longueurMm).toBeLessThanOrEqual(210);
+    expect(g.y + HAUTEUR_MM).toBeLessThanOrEqual(297);
+  });
+  it('ne bouge rien sans quadrillage', () => {
+    expect(poser(0, 10, 'aucun')).toMatchObject({ x: 33, y: 47, longueurMm: 160 });
   });
 });

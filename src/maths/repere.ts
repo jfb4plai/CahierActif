@@ -62,26 +62,31 @@ export function geometrieRepere(r: Repere): GeometrieRepere {
 }
 
 /** Pas du quadrillage de chaque fond : x à partir de `x0` (marge du Seyes), y à partir du haut. */
-const GRILLE_FOND: Partial<Record<Fond, { x0: number; px: number; py: number }>> = {
+export const GRILLE_FOND: Partial<Record<Fond, { x0: number; px: number; py: number }>> = {
   quadrille5: { x0: 0, px: 5, py: 5 },
   quadrille10: { x0: 0, px: 10, py: 10 },
   pointe: { x0: 0, px: 5, py: 5 },
   seyes: { x0: 40, px: 8, py: 8 },
 };
 
+/**
+ * Position d'un objet (bord `depart`, longueur `taille`) pour que son point `o` tombe sur une ligne du quadrillage
+ * (`x0` + multiple de `pas`), la plus proche possible en gardant l'objet dans la page.
+ */
+export function calerAxe(o: number, depart: number, taille: number, page: number, x0: number, pas: number): number {
+  const decalage = o - depart; // distance du bord de l'objet à son point d'ancrage
+  const k = Math.round((o - x0) / pas);
+  const kMin = Math.ceil((decalage - x0) / pas);
+  const kMax = Math.floor((page - taille + decalage - x0) / pas);
+  return x0 + (kMin <= kMax ? Math.min(kMax, Math.max(kMin, k)) : k) * pas - decalage;
+}
+
 /** Déplace le repère pour que son origine (0 ; 0) tombe sur un coin du quadrillage, le plus près possible et dans la page. */
 export function caler(r: Repere, fond: Fond, largeurPage: number, hauteurPage: number): Repere {
   const g = GRILLE_FOND[fond];
   if (!g) return r;
   const { origine, largeur, hauteur } = geometrieRepere(r);
-  const axe = (o: number, depart: number, taille: number, page: number, x0: number, pas: number): number => {
-    const decalage = o - depart; // distance du bord du repère à son origine
-    const k = Math.round((o - x0) / pas);
-    const kMin = Math.ceil((decalage - x0) / pas);
-    const kMax = Math.floor((page - taille + decalage - x0) / pas);
-    return x0 + (kMin <= kMax ? Math.min(kMax, Math.max(kMin, k)) : k) * pas - decalage;
-  };
-  return { ...r, x: axe(origine.x, r.x, largeur, largeurPage, g.x0, g.px), y: axe(origine.y, r.y, hauteur, hauteurPage, 0, g.py) };
+  return { ...r, x: calerAxe(origine.x, r.x, largeur, largeurPage, g.x0, g.px), y: calerAxe(origine.y, r.y, hauteur, hauteurPage, 0, g.py) };
 }
 
 const arrondirDemi = (v: number) => Math.round(v * 2) / 2;

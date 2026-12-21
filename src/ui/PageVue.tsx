@@ -46,7 +46,7 @@ import { GradueeVue } from './GradueeVue';
 import { estModifiable } from '../model/modifiable';
 import { ENTETE_DROITE_MM, ENTETE_HAUT_MM, ENTETE_PT } from '../lib/entete';
 import { DialogueGraduee } from './maths/DialogueGraduee';
-import { creerGraduee } from '../maths/graduee';
+import { caler as calerGraduee, creerGraduee } from '../maths/graduee';
 import type { ReglagePrediction } from '../lib/reglages';
 import { DialogueOperation } from './maths/DialogueOperation';
 import type { Contenu } from '../lib/champTexte';
@@ -1015,6 +1015,13 @@ export function PageVue(p: Props) {
     }
   };
 
+  // Page sans PDF ni photo dessous : on peut y ajouter un quadrillage sans rien recouvrir.
+  const estVierge = () => {
+    const source = p.doc.source;
+    const pagesSource = source.type === 'pdf' ? p.pdf?.numPages ?? Infinity : source.type === 'photos' ? source.images.length : 0;
+    return (page.origine ?? p.pageIndex) >= pagesSource;
+  };
+
   // Poignées de largeur pendant la saisie : le bord gauche ou droit bouge, la zone reste dans la page et garde une largeur minimale.
   const redimensionnerEdition = (cote: 'gauche' | 'droite', dx: number) => {
     const ed = editionRef.current;
@@ -1362,7 +1369,11 @@ export function PageVue(p: Props) {
           onAnnuler={() => setDialogue(null)}
           onValider={params => {
             setDialogue(null);
-            p.onCommit(ajouterObjet(p.doc, p.pageIndex, creerGraduee(dialogue.x, dialogue.y, params, p.couleur, page.largeurMm)));
+            const droite = creerGraduee(dialogue.x, dialogue.y, params, p.couleur, page.largeurMm);
+            // Comme le repère : le 0 tombe sur un coin du quadrillage ; une page vierge sans fond devient quadrillée.
+            const fond = page.fond === 'aucun' && estVierge() ? (droite.longueurMm / droite.sections < 10 ? 'quadrille5' : 'quadrille10') : page.fond;
+            const doc = fond !== page.fond ? changerFond(p.doc, p.pageIndex, fond) : p.doc;
+            p.onCommit(ajouterObjet(doc, p.pageIndex, calerGraduee(droite, fond, page.largeurMm, page.hauteurMm)));
           }}
         />
       )}
@@ -1383,10 +1394,7 @@ export function PageVue(p: Props) {
           onValider={(params: ParamsRepere) => {
             setDialogue(null);
             // L'origine (0 ; 0) tombe sur un coin du quadrillage ; une page vierge sans fond devient quadrillée.
-            const source = p.doc.source;
-            const pagesSource = source.type === 'pdf' ? p.pdf?.numPages ?? Infinity : source.type === 'photos' ? source.images.length : 0;
-            const vierge = (page.origine ?? p.pageIndex) >= pagesSource;
-            const fondRepere = page.fond === 'aucun' && vierge ? (params.uniteMm === 5 ? 'quadrille5' : 'quadrille10') : page.fond;
+            const fondRepere = page.fond === 'aucun' && estVierge() ? (params.uniteMm === 5 ? 'quadrille5' : 'quadrille10') : page.fond;
             if (fondRepere !== page.fond) p.onCommit(changerFond(p.doc, p.pageIndex, fondRepere));
             const repere = creerRepere(dialogue.x, dialogue.y, params, p.couleur);
             ouvrirMaths({ objet: caler(repere, fondRepere, page.largeurMm, page.hauteurMm), nouveau: true });
