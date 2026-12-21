@@ -51,6 +51,9 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
 
   const [suggestions, setSuggestions] = useState(initial?.suggestions ?? true);
   const [entete, setEntete] = useState(initial?.entete ?? false);
+  const [enteteCode, setEnteteCode] = useState(initial?.enteteCode ?? '');
+  const [enteteClasse, setEnteteClasse] = useState(initial?.enteteClasse ?? '');
+  const champsEntete = entete ? { ...(enteteCode.trim() ? { enteteCode: enteteCode.trim() } : {}), ...(enteteClasse.trim() ? { enteteClasse: enteteClasse.trim() } : {}) } : {};
   const [predictionActive, setPredictionActive] = useState(initial?.prediction !== undefined);
   const [examen, setExamen] = useState(initial?.prediction?.examen ?? false);
   const [coupePhonetique, setCoupePhonetique] = useState(initial?.prediction?.coupePhonetique ?? true);
@@ -73,7 +76,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
   const [infoProfil, setInfoProfil] = useState<{ type: 'ok' | 'erreur'; texte: string } | null>(null);
   const importProfils = useRef<HTMLInputElement>(null);
   const nomSaisi = { prenom: nomPrenom, matiere: nomMatiere, chapitre: nomChapitre, evaluation: nomEvaluation };
-  const reglagesCourants = (): ReglagesProfil => ({ niveau, lissage, aimantation, suggestions, ...(entete ? { entete } : {}), ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue, ...(mots.length > 0 ? { mots } : {}), ...(coupeListe && mots.length > 0 ? { coupeListe } : {}) } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) });
+  const reglagesCourants = (): ReglagesProfil => ({ niveau, lissage, aimantation, suggestions, ...(entete ? { entete } : {}), ...champsEntete, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue, ...(mots.length > 0 ? { mots } : {}), ...(coupeListe && mots.length > 0 ? { coupeListe } : {}) } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) });
   const garderProfils = (l: Profil[]) => { const t = trierProfils(l); ecrireProfils(t); setProfils(t); };
   const enregistrerCommeProfil = () => {
     if (!nomValide(nomSaisi)) { setInfoProfil({ type: 'erreur', texte: 'Indiquer au moins la matière et le chapitre : sans eux, le profil sera introuvable plus tard.' }); return; }
@@ -85,7 +88,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
   };
   const appliquerCeProfil = (p: Profil) => {
     const r = p.reglages;
-    setNiveau(r.niveau); setLissage(r.lissage); setAimantation(r.aimantation); setSuggestions(r.suggestions ?? true); setEntete(r.entete ?? false);
+    setNiveau(r.niveau); setLissage(r.lissage); setAimantation(r.aimantation); setSuggestions(r.suggestions ?? true); setEntete(r.entete ?? false); setEnteteCode(r.enteteCode ?? ''); setEnteteClasse(r.enteteClasse ?? '');
     setPredictionActive(r.prediction !== undefined); setExamen(r.prediction?.examen ?? false);
     setCoupePhonetique(r.prediction?.coupePhonetique ?? true); setCoupeFloue(r.prediction?.coupeFloue ?? false);
     setMots(r.prediction?.mots ?? []); setCoupeListe(r.prediction?.coupeListe ?? false);
@@ -184,6 +187,22 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
           <input type="checkbox" className="mt-2 h-5 w-5" checked={entete} onChange={e => setEntete(e.target.checked)} />
           <span><strong>Afficher l’en-tête</strong><span className="block text-[var(--text2)]">Les champs se remplissent dans le document, avec « Plus d’options » puis « En-tête ».</span></span>
         </label>
+        {entete && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="entete-code" className="block font-semibold">Code de l’élève</label>
+              <input id="entete-code" type="text" autoComplete="off" maxLength={20} className="plai-input min-h-[44px] w-full !text-base" placeholder="ex. E4"
+                value={enteteCode} onChange={e => setEnteteCode(e.target.value)} />
+              <p className="text-[var(--text2)]">Un code, jamais un nom. Écrit dans chaque nouveau document ouvert avec ce profil. Facultatif.</p>
+            </div>
+            <div>
+              <label htmlFor="entete-classe" className="block font-semibold">Classe</label>
+              <input id="entete-classe" type="text" autoComplete="off" maxLength={20} className="plai-input min-h-[44px] w-full !text-base" placeholder="ex. 5B"
+                value={enteteClasse} onChange={e => setEnteteClasse(e.target.value)} />
+              <p className="text-[var(--text2)]">Écrite à côté du code. Facultatif.</p>
+            </div>
+          </div>
+        )}
       </fieldset>
 
       <fieldset className="plai-card mb-4 p-4">
@@ -316,7 +335,7 @@ export function Reglages({ initial, onValider, onAnnuler, verrouActif, onVerrou 
       </fieldset>
       {/* Collé en bas de l'écran : sinon « Valider » se trouve tout en bas d'une longue page, hors de vue. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-        <button type="button" className="plai-btn min-h-[48px]" onClick={() => peutQuitter() && onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(entete ? { entete } : {}), ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
+        <button type="button" className="plai-btn min-h-[48px]" onClick={() => peutQuitter() && onValider({ niveau, modeEntree: mode, colonne, lissage, aimantation, suggestions, ...(entete ? { entete } : {}), ...champsEntete, ...(predictionActive ? { prediction: { examen, coupePhonetique, coupeFloue } } : {}), ...(elaguer(choixOutils, niveau) ? { outils: elaguer(choixOutils, niveau) } : {}) })}>Valider</button>
         {onAnnuler && <button type="button" className="plai-btn-secondaire ml-3 min-h-[48px]" onClick={() => peutQuitter() && onAnnuler()}>Annuler</button>}
       </div>
     </section>

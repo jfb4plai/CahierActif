@@ -18,7 +18,7 @@ export type ReglagePrediction = {
   /** En examen, l'orthographe de ces mots est évaluée : ils ne sont plus proposés. */
   coupeListe?: boolean;
 };
-export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction; entete?: boolean };
+export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction; entete?: boolean; enteteCode?: string; enteteClasse?: string };
 
 function lirePrediction(brut: unknown): { prediction?: ReglagePrediction } {
   if (!brut || typeof brut !== 'object') return {};
@@ -67,6 +67,12 @@ export function lireReglages(s: Storage | null = stockageLocal()): Reglages | nu
   }
 }
 
+/** Code ou classe de l'en-tête : texte court sans espaces en trop ; absent s'il est vide. */
+const champEntete = (cle: 'enteteCode' | 'enteteClasse', v: unknown) => {
+  const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 20) : '';
+  return t ? { [cle]: t } : {};
+};
+
 /** Réglages tirés d'une valeur lue (stockage, fichier) : null si elle ne ressemble pas à des réglages. */
 export function reglagesDepuis(r: any): Reglages | null {
   try {
@@ -81,6 +87,7 @@ export function reglagesDepuis(r: any): Reglages | null {
       ...(r.suggestions === false ? { suggestions: false } : {}),
       ...lirePrediction(r.prediction),
       ...(r.entete === true ? { entete: true } : {}),
+      ...champEntete('enteteCode', r.enteteCode), ...champEntete('enteteClasse', r.enteteClasse),
       // Outils cochés ou décochés à la main ; les anciens blocs de géométrie (cases à cocher) deviennent des choix d'outils.
       ...choixOutils(r) };
   } catch {

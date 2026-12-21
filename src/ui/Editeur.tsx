@@ -22,7 +22,7 @@ import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme, Entete } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
-import { enteteParDefaut, figerEntete, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
+import { completerEntete, enteteParDefaut, figerEntete, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
 import { estModifiable } from '../model/modifiable';
 import { DialogueEntete } from './DialogueEntete';
 import urlPoliceSymboles from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
@@ -130,11 +130,14 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
   const peekEntete = usePeek();
   const avecColonne = reglages.niveau !== 'p1p2';
   const [enteteOuvert, setEnteteOuvert] = useState(false);
-  const entete = reglages.entete ? doc.entete ?? enteteParDefaut(doc.cree) : undefined;
+  // Code et classe : ceux du profil, sinon ceux retenus sur l'appareil. Un champ déjà écrit dans le document reste tel quel.
+  const enteteDefaut = useMemo(() => enteteParDefaut(doc.cree, undefined, { code: reglages.enteteCode, classe: reglages.enteteClasse }), [doc.cree, reglages.enteteCode, reglages.enteteClasse]);
+  const enteteVoulu = doc.entete ? completerEntete(doc.entete, enteteDefaut) : enteteDefaut;
+  const entete = reglages.entete ? enteteVoulu : undefined;
   // En-tête activé : ce qui est affiché est enregistré dans le document, pour suivre le fichier.
   useEffect(() => {
-    if (reglages.entete && !doc.entete) dispatch({ type: 'entete', entete: enteteParDefaut(doc.cree) });
-  }, [reglages.entete, doc.entete, doc.cree]);
+    if (reglages.entete && (!doc.entete || JSON.stringify(doc.entete) !== JSON.stringify(enteteVoulu))) dispatch({ type: 'entete', entete: enteteDefaut });
+  }, [reglages.entete, doc.entete, enteteVoulu, enteteDefaut]);
   const [zoom, setZoom] = useState(() => (avecColonne ? zoomAjuste(window.innerWidth - (ui.colonneRepliee ? LARGEUR_BANDE_PX : LARGEUR_COLONNE_PX) - 48, initial.pages[0]?.largeurMm ?? 210) : 1));
   // Saisie d'une opération : on agrandit la page pour des cases confortables, puis on revient au zoom d'avant.
   // Si l'élève a touché au zoom entre-temps, on respecte son choix et on ne revient pas en arrière.
@@ -498,7 +501,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       if (doc.source.type === 'pdf' && (await aDesPagesTournees(doc.source.data))) {
         setMessage({ type: 'info', texte: 'Attention : ce PDF contient des pages tournées, les annotations peuvent être décalées dans l’export.' });
       }
-      const enteteExport = reglages.entete ? doc.entete ?? enteteParDefaut(doc.cree) : undefined;
+      const enteteExport = reglages.entete ? enteteVoulu : undefined;
       const octets = await exporterPdf({ ...doc, entete: enteteExport }, {
         entete: !!enteteExport,
         policeSymboles: () => fetch(urlPoliceSymboles).then(r => { if (!r.ok) throw new Error('police'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)),

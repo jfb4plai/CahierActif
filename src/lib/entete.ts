@@ -14,7 +14,7 @@ export function nettoyerEntete(e: Entete): Entete {
 }
 
 /** Code et classe retenus sur l'appareil ; date du jour de création du document. */
-export function enteteParDefaut(cree: number, memoire: Storage | null = stockageLocal()): Entete {
+export function enteteParDefaut(cree: number, memoire: Storage | null = stockageLocal(), profil: { code?: string; classe?: string } = {}): Entete {
   let lu: { code?: unknown; classe?: unknown } = {};
   try {
     lu = JSON.parse(memoire?.getItem(CLE) ?? '{}') ?? {};
@@ -24,8 +24,9 @@ export function enteteParDefaut(cree: number, memoire: Storage | null = stockage
   const d = new Date(cree);
   const deux = (n: number) => String(n).padStart(2, '0');
   return nettoyerEntete({
-    code: typeof lu.code === 'string' ? lu.code : '',
-    classe: typeof lu.classe === 'string' ? lu.classe : '',
+    // Le profil passe avant la mémoire de l'appareil, champ par champ.
+    code: profil.code || (typeof lu.code === 'string' ? lu.code : ''),
+    classe: profil.classe || (typeof lu.classe === 'string' ? lu.classe : ''),
     date: `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`,
   });
 }
@@ -45,11 +46,16 @@ export function texteEntete(e: Entete): string {
     .join('   ');
 }
 
+/** Remplit le code et la classe laissés vides ; ce que l'enseignant a écrit n'est jamais remplacé. */
+export function completerEntete(e: Entete, defaut: Entete): Entete {
+  return { ...e, code: e.code || defaut.code, classe: e.classe || defaut.classe };
+}
+
 /**
  * Enregistre l'en-tête prérempli dans le document (et dans tout son historique, sans étape « Annuler ») : le code suit
- * alors le fichier, au lieu d'être relu sur l'appareil qui l'ouvre.
+ * alors le fichier, au lieu d'être relu sur l'appareil qui l'ouvre. Un en-tête déjà là garde ce qui y est écrit.
  */
 export function figerEntete<T extends { entete?: Entete }>(h: { passe: T[]; present: T; futur: T[] }, entete: Entete): { passe: T[]; present: T; futur: T[] } {
-  const poser = (d: T): T => (d.entete ? d : { ...d, entete });
+  const poser = (d: T): T => ({ ...d, entete: d.entete ? completerEntete(d.entete, entete) : entete });
   return { passe: h.passe.map(poser), present: poser(h.present), futur: h.futur.map(poser) };
 }
