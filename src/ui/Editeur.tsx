@@ -22,6 +22,8 @@ import type { ReglageDroite } from '../model/droites';
 import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
+import { enteteParDefaut, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
+import { DialogueEntete } from './DialogueEntete';
 import urlPoliceSymboles from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import { ouvrirPdf, type PDFDocumentProxy } from '../pdf/pdfjs';
 import type { StorageAdapter } from '../storage/adapter';
@@ -125,6 +127,8 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
   useEffect(() => { ecrireInterface(ui); }, [ui]);
   const peekEntete = usePeek();
   const avecColonne = reglages.niveau !== 'p1p2';
+  const [enteteOuvert, setEnteteOuvert] = useState(false);
+  const entete = reglages.entete ? doc.entete ?? enteteParDefaut(doc.cree) : undefined;
   const [zoom, setZoom] = useState(() => (avecColonne ? zoomAjuste(window.innerWidth - (ui.colonneRepliee ? LARGEUR_BANDE_PX : LARGEUR_COLONNE_PX) - 48, initial.pages[0]?.largeurMm ?? 210) : 1));
   // Saisie d'une opération : on agrandit la page pour des cases confortables, puis on revient au zoom d'avant.
   // Si l'élève a touché au zoom entre-temps, on respecte son choix et on ne revient pas en arrière.
@@ -488,7 +492,9 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       if (doc.source.type === 'pdf' && (await aDesPagesTournees(doc.source.data))) {
         setMessage({ type: 'info', texte: 'Attention : ce PDF contient des pages tournées, les annotations peuvent être décalées dans l’export.' });
       }
-      const octets = await exporterPdf(doc, {
+      const enteteExport = reglages.entete ? doc.entete ?? enteteParDefaut(doc.cree) : undefined;
+      const octets = await exporterPdf({ ...doc, entete: enteteExport }, {
+        entete: !!enteteExport,
         policeSymboles: () => fetch(urlPoliceSymboles).then(r => { if (!r.ok) throw new Error('police'); return r.arrayBuffer(); }).then(b => new Uint8Array(b)),
         rendreExpression: o => import('../maths/rasteriser').then(m => m.rasteriserExpression(o)),
       });
@@ -620,6 +626,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
             couleur={couleur}
             epaisseur={epaisseur}
             mode={reglages.modeEntree}
+            entete={entete ? texteEntete(entete) : undefined}
             etatStylet={etatStylet}
             setEtatStylet={setEtatStylet}
             pdf={pdf}
@@ -738,6 +745,9 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
                 <p id="aide-profil" className="mt-1 text-base text-[var(--text2)]">Applique à ce document les options d’un profil (niveau, outils, lissage, prédiction…) à chaque ouverture. Les profils se créent dans Réglages.</p>
               </div>
               <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => { validerSaisie(); setPagesOuvert(true); }}><IconeUi nom="pages" />Gérer les pages</button>
+              {entete && (
+                <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => { validerSaisie(); setEnteteOuvert(true); }}>En-tête</button>
+              )}
               {doc.source.type === 'photos' && (
                 <>
                   <button type="button" className="plai-btn-secondaire min-h-[44px]" onClick={() => cameraInput.current?.click()}>Photographier une page</button>
@@ -776,6 +786,15 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       {pagesOuvert && (
         <GestionPages doc={doc} pdf={pdf} photoUrls={photoUrls} onDeplacer={(i, delta) => commit(deplacerPage(dernier.current, i, delta))}
           onExtraire={extrairePages} onRedresser={(i, image, taille) => commit(remplacerPhoto(dernier.current, i, image, taille))} onFermer={() => setPagesOuvert(false)} />
+      )}
+      {enteteOuvert && entete && (
+        <DialogueEntete initial={entete} onAnnuler={() => setEnteteOuvert(false)}
+          onValider={e => {
+            const net = nettoyerEntete(e);
+            retenirEntete(net);
+            commit(d => ({ ...d, entete: net, modifie: Date.now() }));
+            setEnteteOuvert(false);
+          }} />
       )}
       {calcOuverte && proprietes.calculatrice && <Calculatrice grand={reglages.niveau === 'p1p2'} onFermer={() => setCalcOuverte(false)} />}
       {avecColonne ? (

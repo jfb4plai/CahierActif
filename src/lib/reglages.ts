@@ -18,7 +18,7 @@ export type ReglagePrediction = {
   /** En examen, l'orthographe de ces mots est évaluée : ils ne sont plus proposés. */
   coupeListe?: boolean;
 };
-export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction };
+export type Reglages = { niveau: Niveau; modeEntree: ModeEntree; colonne: PositionColonne; lissage: Lissage; aimantation: boolean; suggestions?: boolean; outils?: ChoixOutils; prediction?: ReglagePrediction; entete?: boolean };
 
 function lirePrediction(brut: unknown): { prediction?: ReglagePrediction } {
   if (!brut || typeof brut !== 'object') return {};
@@ -80,6 +80,7 @@ export function reglagesDepuis(r: any): Reglages | null {
       // Suggestions de l'outil Redressé : actives tant que l'élève ou l'enseignant ne les coupe pas.
       ...(r.suggestions === false ? { suggestions: false } : {}),
       ...lirePrediction(r.prediction),
+      ...(r.entete === true ? { entete: true } : {}),
       // Outils cochés ou décochés à la main ; les anciens blocs de géométrie (cases à cocher) deviennent des choix d'outils.
       ...choixOutils(r) };
   } catch {

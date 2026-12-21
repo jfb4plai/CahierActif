@@ -1,5 +1,6 @@
 import { BlendMode, LineCapStyle, PDFDocument, PDFFont, PDFPage, StandardFonts } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import { ENTETE_DROITE_MM, ENTETE_HAUT_MM, ENTETE_PT, texteEntete } from '../lib/entete';
 import { SURLIGNEUR_OPACITE } from '../lib/couleurs';
 import { DEMI_CROIX_MM, chevron, droiteSurPage, marqueDe, positionLongueur, rayonPoint, texteLongueur } from '../model/droites';
 import { ptVersMm } from '../lib/units';
@@ -15,6 +16,8 @@ export type OptionsExport = {
   rendreExpression?: RendreExpression;
   /** Police (TTF) pour les caractères qu'Helvetica ne connaît pas ; chargée seulement si un texte en a besoin. */
   policeSymboles?: () => Promise<Uint8Array>;
+  /** Écrit l'en-tête du document en haut à droite de chaque page. */
+  entete?: boolean;
 };
 
 /** Police de repli incorporée (sous-ensemble) ; absente si inutile ou impossible à charger. */
@@ -185,10 +188,15 @@ export async function exporterPdf(doc: CahierDoc, options: OptionsExport = {}): 
   const font = await out.embedFont(StandardFonts.Helvetica);
   const fontGras = await out.embedFont(StandardFonts.HelveticaBold);
   const repli = await policeDeRepli(out, doc, font, options.policeSymboles);
+  const entete = options.entete && doc.entete ? encodable(font, texteEntete(doc.entete)) : '';
   for (let i = 0; i < doc.pages.length; i++) {
     const page = doc.pages[i];
     const p = out.getPage(i);
     dessinerFond(p, page);
+    if (entete) {
+      const r0 = origine(p);
+      p.drawText(entete, { x: X(r0, page.largeurMm - ENTETE_DROITE_MM) - font.widthOfTextAtSize(entete, ENTETE_PT), y: Y(r0, ENTETE_HAUT_MM) - ENTETE_PT * 0.8, size: ENTETE_PT, font, color: couleur('#111111') });
+    }
     for (const o of page.objets) {
       if (o.type === 'expression') await dessinerExpression(p, origine(p), o, font, out, options.rendreExpression);
       else dessinerObjet(p, o, font, page, fontGras, repli);

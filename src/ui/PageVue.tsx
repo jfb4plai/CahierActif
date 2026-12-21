@@ -43,6 +43,7 @@ import { estVide } from '../maths/vide';
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
 import { GradueeVue } from './GradueeVue';
+import { ENTETE_DROITE_MM, ENTETE_HAUT_MM, ENTETE_PT } from '../lib/entete';
 import { DialogueGraduee } from './maths/DialogueGraduee';
 import { creerGraduee } from '../maths/graduee';
 import type { ReglagePrediction } from '../lib/reglages';
@@ -88,6 +89,8 @@ type Props = {
   construire: ReglageConstruire;
   /** L'outil Redressé propose des figures (réglage). */
   suggestions: boolean;
+  /** Ligne « Code, Classe, Date » en haut à droite (absente : rien). */
+  entete?: string;
   /** Prédiction de mots dans les zones de texte (undefined = désactivée). */
   prediction?: ReglagePrediction;
   /** Droite, demi-droite ou segment ; mesure et longueur imposée du segment. */
@@ -1246,6 +1249,7 @@ export function PageVue(p: Props) {
             ))}
           </Layer>
           <Layer listening={false}>
+            {p.entete && <Text x={page.largeurMm - ENTETE_DROITE_MM - 180} y={ENTETE_HAUT_MM} width={180} align="right" text={p.entete} fontFamily="Arial" fontSize={ptVersMm(ENTETE_PT)} fill="#111111" />}
             {longueur && <Text x={longueur.x} y={longueur.y} text={longueur.texte} fontSize={5} fontStyle="bold" fill="#1e3a8a" />}
             {enCours && (
               <Line points={(traitExact ? enCours : lisserTrait(enCours, p.lissage)).flatMap(q => [q.x, q.y])} stroke={p.couleur} strokeWidth={p.epaisseur}

@@ -37,6 +37,13 @@ describe('exporterPdf', () => {
     expect(await texteDe(out, 1)).toContain('?');
   });
 
+  it('en-tête : sur chaque page quand il est activé, sinon nulle part', async () => {
+    const d = { ...ajouterPageVierge(nouveauDocVierge('E', 'p3p6')), entete: { code: 'E4', classe: '5B', date: '21/12/2026' } };
+    const avec = await exporterPdf(d, { entete: true });
+    for (const n of [1, 2]) expect(await texteDe(avec, n)).toContain('Code : E4');
+    expect(await texteDe(await exporterPdf(d), 1)).not.toContain('Code : E4');
+  });
+
   it('écrit la droite graduée avec ses deux bouts seulement', async () => {
     const d = ajouterObjet(nouveauDocVierge('G', 'p3p6'), 0, creerGraduee(20, 40, { depart: 3, pas: 1, sections: 4 }, '#000000', 210));
     const t = await texteDe(await exporterPdf(d), 1);

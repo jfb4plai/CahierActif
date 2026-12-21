@@ -80,3 +80,13 @@ describe('.cahier', () => {
     await expect(depuisCahier(data)).rejects.toThrow('Ce fichier n’est pas un fichier CahierActif.');
   });
 });
+
+describe('.cahier et en-tête', () => {
+  it('garde l’en-tête, et ouvre un fichier sans en-tête', async () => {
+    const d = nouveauDocVierge('E', 'p3p6');
+    const entete = { code: 'E4', classe: '5B', date: '21/12/2026' };
+    const relire = async (doc: typeof d) => depuisCahier(await (await versCahier(doc)).arrayBuffer());
+    expect((await relire({ ...d, entete })).entete).toEqual(entete);
+    expect((await relire(d)).entete).toBeUndefined();
+  });
+});

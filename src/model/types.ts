@@ -242,6 +242,9 @@ export type Source =
   | { type: 'vierge' }
   | { type: 'photos'; images: ImageSource[] };
 
+/** Ligne en haut de chaque page : un code d'élève (jamais un nom), la classe et la date. */
+export type Entete = { code: string; classe: string; date: string };
+
 export type CahierDoc = {
   id: string;
   titre: string;
@@ -252,6 +255,8 @@ export type CahierDoc = {
   pages: Page[];
   /** Profil de réglages lié au document : ses options remplacent celles de l'appareil à l'ouverture (copie, voir lib/profils). */
   profil?: ProfilLie;
+  /** En-tête saisi pour ce document ; affiché seulement si le réglage « en-tête » est activé. */
+  entete?: Entete;
 };
 
 export type TaillePage = { largeurMm: number; hauteurMm: number };

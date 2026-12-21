@@ -49,7 +49,7 @@ export function versProfil(r: Reglages): ReglagesProfil {
 /** Réglages de l'appareil, remplacés par ceux du profil ; colonne et mode d'entrée restent ceux de l'appareil. */
 export function appliquerProfil(base: Reglages, p: ReglagesProfil): Reglages {
   return { colonne: base.colonne, modeEntree: base.modeEntree, niveau: p.niveau, lissage: p.lissage, aimantation: p.aimantation,
-    ...(p.suggestions === false ? { suggestions: false } : {}), ...(p.outils ? { outils: p.outils } : {}), ...(p.prediction ? { prediction: p.prediction } : {}) };
+    ...(p.suggestions === false ? { suggestions: false } : {}), ...(p.outils ? { outils: p.outils } : {}), ...(p.prediction ? { prediction: p.prediction } : {}), ...(p.entete ? { entete: true } : {}) };
 }
 
 export const lierProfil = (p: Profil): ProfilLie => ({ id: p.id, libelle: libelleProfil(p.nom), reglages: p.reglages });
