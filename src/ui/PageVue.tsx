@@ -43,6 +43,7 @@ import { estVide } from '../maths/vide';
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
 import { GradueeVue } from './GradueeVue';
+import { estModifiable } from '../model/modifiable';
 import { ENTETE_DROITE_MM, ENTETE_HAUT_MM, ENTETE_PT } from '../lib/entete';
 import { DialogueGraduee } from './maths/DialogueGraduee';
 import { creerGraduee } from '../maths/graduee';
@@ -789,7 +790,7 @@ export function PageVue(p: Props) {
     if (saisi && !saisi.bouge) {
       if (saisi.selection && !saisi.dejaSelectionne) return; // premier toucher : choisir seulement
       if (saisi.objet.type === 'texte') ouvrirEdition({ texte: saisi.objet, nouveau: false });
-      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle' && saisi.objet.type !== 'point' && saisi.objet.type !== 'graduee') ouvrirMaths({ objet: saisi.objet, nouveau: false });
+      else if (estModifiable(saisi.objet)) ouvrirMaths({ objet: saisi.objet, nouveau: false });
       return;
     }
     const trait = traitRef.current;
@@ -1206,7 +1207,7 @@ export function PageVue(p: Props) {
     const o = selectionnee;
     if (!o) return;
     if (o.type === 'texte') ouvrirEdition({ texte: o, nouveau: false });
-    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle' && o.type !== 'point' && o.type !== 'graduee') ouvrirMaths({ objet: o, nouveau: false });
+    else if (estModifiable(o)) ouvrirMaths({ objet: o, nouveau: false });
   }, [p.ordreModifier]);
 
   return (

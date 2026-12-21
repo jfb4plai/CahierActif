@@ -23,6 +23,7 @@ import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
 import { enteteParDefaut, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
+import { estModifiable } from '../model/modifiable';
 import { DialogueEntete } from './DialogueEntete';
 import urlPoliceSymboles from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
 import { ouvrirPdf, type PDFDocumentProxy } from '../pdf/pdfjs';
@@ -579,7 +580,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       nombre: objetsChoisis.length,
       multiple: choixMultiple,
       onMultiple: () => setChoixMultiple(m => !m),
-      modifiable: !!unSeul && unSeul.type !== 'trait' && unSeul.type !== 'forme' && unSeul.type !== 'droite' && unSeul.type !== 'angle' && unSeul.type !== 'point',
+      modifiable: !!unSeul && estModifiable(unSeul),
       peutGrouper: objetsChoisis.length >= 2 && !dejaUnGroupe,
       peutDegrouper: objetsChoisis.some(o => o.groupe !== undefined),
       onModifier: () => setOrdreModifier(n => n + 1),
