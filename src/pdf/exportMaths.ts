@@ -5,7 +5,8 @@ import { geometrieFraction } from '../maths/fraction';
 import { MARGE_MM, axesAvecFleches, etiquettePoint, extremitesDroite, formatNombre, geometrieRepere, versMm } from '../maths/repere';
 import { geometrieTableau, indiceCase, taillePolice } from '../maths/tableau';
 import { hexVersRgb01 } from '../lib/couleurs';
-import type { Expression, Fraction, OperationPosee, Repere, Tableau } from '../model/types';
+import { AXE_MM, DEMI_TRAIT_MM, graduations } from '../maths/graduee';
+import type { Graduee, Expression, Fraction, OperationPosee, Repere, Tableau } from '../model/types';
 import { K, X, Y, couleur, encodable, type Origine } from './origine';
 
 export type RendreExpression = (o: Expression) => Promise<Uint8Array>;
@@ -41,6 +42,17 @@ export function dessinerOperation(p: PDFPage, r: Origine, o: OperationPosee, fon
   if (g.signeSomme) texteCentre(p, font, '+', X(r, o.x + g.signeSomme.x), Y(r, o.y + g.signeSomme.y), 20, o.couleur);
   if (g.signe) texteCentre(p, font, o.operateur === '-' ? '-' : o.operateur === '×' ? '×' : '+', X(r, o.x + g.signe.x), Y(r, o.y + g.signe.y), 20, o.couleur);
   if (g.virgule) ligne(p, r, o.x + g.virgule.x, o.y + g.virgule.y1, o.x + g.virgule.x, o.y + g.virgule.y2, 0.6, rgb(0.86, 0.15, 0.15));
+}
+
+export function dessinerGraduee(p: PDFPage, r: Origine, o: Graduee, font: PDFFont) {
+  const trait = couleur(o.couleur);
+  const y = o.y + AXE_MM;
+  ligne(p, r, o.x, y, o.x + o.longueurMm, y, 0.5, trait);
+  for (const g of graduations(o)) {
+    ligne(p, r, o.x + g.x, y - DEMI_TRAIT_MM, o.x + g.x, y + DEMI_TRAIT_MM, 0.4, trait);
+    // Helvetica n'a pas le signe moins typographique.
+    if (g.affichee) texteCentre(p, font, g.valeur.replace('−', '-'), X(r, o.x + g.x), Y(r, y + 6), 4.2 * K, o.couleur);
+  }
 }
 
 export function dessinerFraction(p: PDFPage, r: Origine, f: Fraction, font: PDFFont) {

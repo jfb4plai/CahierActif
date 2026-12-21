@@ -15,7 +15,7 @@ import { ALIGNEMENT_DEFAUT, alignementDe, INTERLIGNE_DEFAUT, interligneDe, TAILL
 import { PhotoIllisibleError, preparerPhotos } from '../lib/photo';
 import type { PhotoPrete } from '../lib/fileRecadrage';
 import { RecadrerPhotos } from './RecadrerPhotos';
-import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, renommerPoint, modifierAngles, modifierDroites, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
+import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, remplacerPhoto, degrouperObjets, epaissirObjets, formaterTextes, grouperObjets, marquerDroites, renommerPoint, modifierAngles, modifierDroites, numeroterGraduees, recolorerObjets, redimensionnerTextes, supprimerObjets } from '../model/ops';
 import type { OutilId } from '../model/outils';
 import { genreDe, longueurDroite, marqueDe, REGLAGE_DROITE } from '../model/droites';
 import type { ReglageDroite } from '../model/droites';
@@ -352,6 +352,11 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
     setRentrantAngle(r);
     if (selection && anglesChoisis.length > 0) commit(modifierAngles(dernier.current, selection.page, idsChoisis, { rentrant: r }));
   };
+  const gradueesChoisies = objetsChoisis.filter(o => o.type === 'graduee');
+  const toutNumerote = gradueesChoisies.length > 0 && gradueesChoisies.every(o => o.type === 'graduee' && !!o.nombres);
+  const choisirNombres = (nombres: boolean) => {
+    if (selection && gradueesChoisies.length > 0) commit(numeroterGraduees(dernier.current, selection.page, idsChoisis, nombres));
+  };
   // Droites choisies (outil Sélectionner ou Droite) : leur marque se change ; avec l'outil Droite, elle vaut pour les nouvelles droites.
   const droitesChoisies = objetsChoisis.filter(o => o.type === 'droite');
   const marquesChoisies = new Set(droitesChoisies.map(o => (o.type === 'droite' ? marqueDe(o) : 'point')));
@@ -530,6 +535,7 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
       : anglesChoisis.length > 0
         ? { valeur: mesuresChoisies.size === 1 ? [...mesuresChoisies][0] : null, onChoisir: choisirMesure, rentrant: rentrantsChoisis.size === 1 ? [...rentrantsChoisis][0] : null, onRentrant: choisirRentrant }
         : undefined,
+    nombresGraduee: gradueesChoisies.length > 0 ? { valeur: toutNumerote, onChoisir: choisirNombres } : undefined,
     marqueDroite: outil === 'droite'
       ? { valeur: droitesChoisies.length > 0 && marquesChoisies.size === 1 ? [...marquesChoisies][0] : marqueDroite, onChoisir: choisirMarque }
       : droitesChoisies.length > 0 ? { valeur: marquesChoisies.size === 1 ? [...marquesChoisies][0] : null, onChoisir: choisirMarque } : undefined,

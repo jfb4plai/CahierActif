@@ -73,6 +73,7 @@ export type PropsOutils = {
   /** Nom du point choisi (outil Sélectionner). */
   nomPoint?: { id: string; valeur: string; onChoisir: (nom: string) => void };
   /** Mesure des angles : `valeur` null = angles choisis différents ; vrai = la mesure s'affiche. */
+  nombresGraduee?: { valeur: boolean; onChoisir: (v: boolean) => void };
   mesureAngle?: {
     valeur: boolean | null;
     onChoisir: (afficher: boolean) => void;

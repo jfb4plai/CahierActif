@@ -1,4 +1,5 @@
 import { boiteForme } from './formes';
+import { HAUTEUR_MM } from '../maths/graduee';
 import { geometrieFraction } from '../maths/fraction';
 import { geometrieOperation } from '../maths/operation';
 import { geometrieRepere } from '../maths/repere';
@@ -36,6 +37,8 @@ export function boiteObjet(o: ObjetBoite): Boite {
       const g = geometrieTableau(o);
       return { x: o.x, y: o.y, largeur: g.largeur, hauteur: g.hauteur };
     }
+    case 'graduee':
+      return { x: o.x, y: o.y, largeur: o.longueurMm, hauteur: HAUTEUR_MM };
     case 'point':
       return { x: o.x - 1.5, y: o.y - 5, largeur: 6, hauteur: 6.5 };
     case 'forme':

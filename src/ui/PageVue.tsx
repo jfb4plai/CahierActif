@@ -42,6 +42,9 @@ import { ajouterPoint, caler, creerRepere, type ParamsRepere } from '../maths/re
 import { estVide } from '../maths/vide';
 import type { PDFDocumentProxy } from '../pdf/pdfjs';
 import { EditeurTexte } from './EditeurTexte';
+import { GradueeVue } from './GradueeVue';
+import { DialogueGraduee } from './maths/DialogueGraduee';
+import { creerGraduee } from '../maths/graduee';
 import type { ReglagePrediction } from '../lib/reglages';
 import { DialogueOperation } from './maths/DialogueOperation';
 import type { Contenu } from '../lib/champTexte';
@@ -196,6 +199,8 @@ const CoucheObjets = memo(function CoucheObjets({ opacite, objets, idMasque, idE
           <PointVue key={o.id} o={o} />
         ) : o.type === 'angle' ? (
           <Group key={o.id}><AngleVue o={o} /></Group>
+        ) : o.type === 'graduee' ? (
+          <GradueeVue key={o.id} o={o} />
         ) : o.type === 'forme' ? (
           <FormeVue key={o.id} o={o} draggable={formesEditables} onDragEnd={node => onDeplace(o, node)}
             onTransformEnd={node => onTransforme(o, node)} />
@@ -246,7 +251,7 @@ export function PageVue(p: Props) {
   const objetSaisiRef = useRef<ObjetSaisi | null>(null);
   const [maths, setMaths] = useState<EnEditionMaths | null>(null);
   const mathsRef = useRef<EnEditionMaths | null>(null); // même rôle que editionRef
-  const [dialogue, setDialogue] = useState<{ type: 'operation' | 'repere' | 'tableau'; x: number; y: number } | null>(null);
+  const [dialogue, setDialogue] = useState<{ type: 'operation' | 'repere' | 'tableau' | 'graduee'; x: number; y: number } | null>(null);
   // Instruments : déplacement et rotation suivent le pointeur sans repasser par l'éditeur à chaque mouvement ; validés au relâchement.
   type PriseInstrument = {
     mode: 'deplacer' | 'pivoter' | 'tracer' | 'arc';
@@ -781,7 +786,7 @@ export function PageVue(p: Props) {
     if (saisi && !saisi.bouge) {
       if (saisi.selection && !saisi.dejaSelectionne) return; // premier toucher : choisir seulement
       if (saisi.objet.type === 'texte') ouvrirEdition({ texte: saisi.objet, nouveau: false });
-      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle' && saisi.objet.type !== 'point') ouvrirMaths({ objet: saisi.objet, nouveau: false });
+      else if (saisi.objet.type !== 'trait' && saisi.objet.type !== 'forme' && saisi.objet.type !== 'droite' && saisi.objet.type !== 'angle' && saisi.objet.type !== 'point' && saisi.objet.type !== 'graduee') ouvrirMaths({ objet: saisi.objet, nouveau: false });
       return;
     }
     const trait = traitRef.current;
@@ -997,7 +1002,7 @@ export function PageVue(p: Props) {
       // Le point touché est le bas de la première ligne : le texte s'écrit juste au-dessus des pointillés.
       const y = Math.max(0, q.y - ptVersMm(p.taillePtTexte) * 1.5);
       ouvrirEdition({ texte: { id: nouvelId(), type: 'texte', x, y, largeur, texte: '', taillePt: p.taillePtTexte, couleur: p.couleur, ...p.miseEnFormeTexte }, nouveau: true });
-    } else if (type === 'operation' || type === 'repere' || type === 'tableau') {
+    } else if (type === 'operation' || type === 'repere' || type === 'tableau' || type === 'graduee') {
       setDialogue({ type, x: q.x, y: q.y });
     } else if (type === 'fraction') {
       ouvrirMaths({ objet: creerFraction(q.x, q.y, p.couleur), nouveau: true });
@@ -1198,7 +1203,7 @@ export function PageVue(p: Props) {
     const o = selectionnee;
     if (!o) return;
     if (o.type === 'texte') ouvrirEdition({ texte: o, nouveau: false });
-    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle' && o.type !== 'point') ouvrirMaths({ objet: o, nouveau: false });
+    else if (o.type !== 'trait' && o.type !== 'forme' && o.type !== 'droite' && o.type !== 'angle' && o.type !== 'point' && o.type !== 'graduee') ouvrirMaths({ objet: o, nouveau: false });
   }, [p.ordreModifier]);
 
   return (
@@ -1344,6 +1349,15 @@ export function PageVue(p: Props) {
           onValider={(params: ParamsOperation) => {
             setDialogue(null);
             ouvrirMaths({ objet: creerOperation(dialogue.x, dialogue.y, params, p.couleur), nouveau: true });
+          }}
+        />
+      )}
+      {dialogue?.type === 'graduee' && (
+        <DialogueGraduee
+          onAnnuler={() => setDialogue(null)}
+          onValider={params => {
+            setDialogue(null);
+            p.onCommit(ajouterObjet(p.doc, p.pageIndex, creerGraduee(dialogue.x, dialogue.y, params, p.couleur, page.largeurMm)));
           }}
         />
       )}

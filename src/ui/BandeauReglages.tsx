@@ -87,7 +87,7 @@ function Coeur(p: PropsOutils) {
 
 /** Vrai quand l'outil a des options à montrer dans la fenêtre. */
 export function aOptions(p: PropsOutils): boolean {
-  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.construire || !!p.transformer || !!p.figuresAngles || !!p.trigo || !!p.mesureAngle || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
+  return p.outil === 'figure' || p.outil === 'formes' || p.outil === 'droite' || p.outil === 'angle' || !!p.selection || !!p.surligneur || !!p.tailleTexte || !!p.miseEnForme || !!p.marqueDroite || !!p.reglageDroite || !!p.nomPoint || !!p.construire || !!p.transformer || !!p.figuresAngles || !!p.trigo || !!p.mesureAngle || !!p.nombresGraduee || p.geometrie?.rayonCompas != null || p.geometrie?.facteurLoupe != null || p.geometrie?.lignesCache != null;
 }
 
 /**
@@ -245,6 +245,15 @@ function FenetreOptions(p: PropsOutils & { onReplier: () => void }) {
               </button>
             </div>
           )}
+        </div>
+      )}
+      {p.nombresGraduee && (
+        <div role="group" aria-label="Droite graduée" className="flex flex-wrap items-center gap-2">
+          <button type="button" className={`${p.nombresGraduee.valeur ? OPTION_CHOISIE : OUTIL_GRIS} ${PUCE}`} aria-pressed={p.nombresGraduee.valeur}
+            title="Écrit toutes les graduations. Éteint : seuls les deux bouts sont numérotés."
+            onClick={() => p.nombresGraduee?.onChoisir(!p.nombresGraduee.valeur)}>
+            Afficher les nombres
+          </button>
         </div>
       )}
       {p.mesureAngle && (

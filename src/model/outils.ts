@@ -2,7 +2,7 @@ import type { Niveau, Objet } from './types';
 
 export type OutilId =
   | 'main' | 'selectionner' | 'stylo' | 'surligneur' | 'figure' | 'formes' | 'droite' | 'angle' | 'construire' | 'transformer' | 'figures-angles' | 'trigo' | 'gomme-objet' | 'gomme-partielle' | 'flouter' | 'texte'
-  | 'operation' | 'fraction' | 'expression' | 'repere' | 'tableau';
+  | 'operation' | 'fraction' | 'expression' | 'repere' | 'tableau' | 'graduee';
 export type GroupeId = 'choisir' | 'ecrire' | 'geometrie' | 'maths' | 'corriger';
 export type Outil = { id: OutilId; libelle: string; aide: string; niveaux: Niveau[]; groupe: GroupeId };
 
@@ -16,7 +16,7 @@ export const GROUPES: { id: GroupeId; titre: string }[] = [
 ];
 const GROUPE_DE: Record<OutilId, GroupeId> = {
   main: 'choisir', selectionner: 'choisir',
-  stylo: 'ecrire', surligneur: 'ecrire', texte: 'ecrire', tableau: 'ecrire',
+  stylo: 'ecrire', surligneur: 'ecrire', texte: 'ecrire', tableau: 'ecrire', graduee: 'maths',
   figure: 'geometrie', formes: 'geometrie', droite: 'geometrie', angle: 'geometrie', construire: 'geometrie', transformer: 'geometrie', 'figures-angles': 'geometrie', trigo: 'geometrie',
   operation: 'maths', fraction: 'maths', expression: 'maths', repere: 'maths',
   'gomme-objet': 'corriger', 'gomme-partielle': 'corriger', flouter: 'corriger',
@@ -43,6 +43,7 @@ export const OUTILS: Outil[] = [
   { id: 'texte', libelle: 'Texte', aide: 'Toucher la page pour écrire au clavier ; glisser un texte pour le déplacer', niveaux: TOUS, groupe: GROUPE_DE['texte'] },
   { id: 'tableau', libelle: 'Tableau', aide: 'Toucher la page pour poser un tableau (lignes × colonnes) ; toucher un tableau pour le remplir ou ajouter des lignes et des colonnes', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['tableau'] },
   { id: 'operation', libelle: 'Opération', aide: 'Toucher la page pour poser une opération en colonnes ; toucher une opération pour la compléter', niveaux: TOUS, groupe: GROUPE_DE['operation'] },
+  { id: 'graduee', libelle: 'Droite graduée', aide: 'Choisir le départ, le pas et le nombre de sections, puis poser la droite sur la page', niveaux: TOUS, groupe: GROUPE_DE['graduee'] },
   { id: 'fraction', libelle: 'Fraction', aide: 'Toucher la page pour écrire une fraction', niveaux: ['p3p6', 'secondaire'], groupe: GROUPE_DE['fraction'] },
   { id: 'expression', libelle: 'Expression', aide: 'Écrire une expression mathématique avec le clavier mathématique', niveaux: ['secondaire'], groupe: GROUPE_DE['expression'] },
   { id: 'repere', libelle: 'Repère', aide: 'Poser un repère cartésien, puis toucher le repère pour placer des points', niveaux: ['secondaire'], groupe: GROUPE_DE['repere'] },
@@ -60,6 +61,7 @@ export const OUTIL_TYPE: Partial<Record<OutilId, Exclude<Objet['type'], 'trait' 
   expression: 'expression',
   repere: 'repere',
   tableau: 'tableau',
+  graduee: 'graduee',
 };
 
 /** Outils d'un niveau regroupés pour la colonne ; les groupes vides sont omis. */

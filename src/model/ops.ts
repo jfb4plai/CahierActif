@@ -175,6 +175,12 @@ export function modifierAngles(doc: CahierDoc, i: number, ids: string[], patch: 
   return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'angle' ? { ...o, ...patch } : o)) }));
 }
 
+/** Écrit toutes les graduations des droites graduées choisies, ou seulement les deux bouts. */
+export function numeroterGraduees(doc: CahierDoc, i: number, ids: string[], nombres: boolean): CahierDoc {
+  const s = new Set(ids);
+  return majPage(doc, i, p => ({ ...p, objets: p.objets.map(o => (s.has(o.id) && o.type === 'graduee' ? { ...o, nombres } : o)) }));
+}
+
 /** Affiche ou cache la mesure des angles choisis. */
 export const mesurerAngles = (doc: CahierDoc, i: number, ids: string[], mesure: boolean): CahierDoc => modifierAngles(doc, i, ids, { mesure });
 

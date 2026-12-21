@@ -2,8 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { groupesPour, outilsPour, OUTILS, OUTIL_TYPE } from './outils';
 
 describe('outils', () => {
+  it('droite graduée à tous les niveaux', () => {
+    for (const n of ['p1p2', 'p3p6', 'secondaire'] as const) expect(outilsPour(n).map(o => o.id)).toContain('graduee');
+  });
   it('P1-P2 : pas de sélection, de surligneur, de formes, de droite, de gomme fine, de déplacement, de fraction, d’expression ni de repère', () => {
-    expect(outilsPour('p1p2').map(o => o.id)).toEqual(['main', 'stylo', 'gomme-objet', 'texte', 'operation']);
+    expect(outilsPour('p1p2').map(o => o.id)).toEqual(['main', 'stylo', 'gomme-objet', 'texte', 'operation', 'graduee']);
   });
   it('P3-P6 : opérations et fractions, pas d’expression ni de repère', () => {
     const ids = outilsPour('p3p6').map(o => o.id);
@@ -25,7 +28,7 @@ describe('outils', () => {
     }
   });
   it('OUTIL_TYPE relie les outils de création à leur type d’objet', () => {
-    expect(OUTIL_TYPE).toEqual({ texte: 'texte', operation: 'operation', fraction: 'fraction', expression: 'expression', repere: 'repere', tableau: 'tableau' });
+    expect(OUTIL_TYPE).toEqual({ texte: 'texte', operation: 'operation', fraction: 'fraction', expression: 'expression', repere: 'repere', tableau: 'tableau', graduee: 'graduee', });
   });
   it('colonne : outils regroupés dans l’ordre, sans groupe vide, aucun outil oublié', () => {
     const g = groupesPour('p3p6');

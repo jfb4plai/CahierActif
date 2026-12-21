@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { exporterPdf } from './export';
 import { ajouterObjet, ajouterPageVierge, changerFond, nouveauDocPdf, nouveauDocPhotos, nouveauDocVierge } from '../model/ops';
+import { creerGraduee } from '../maths/graduee';
 
 async function texteDe(octets: Uint8Array, page: number): Promise<string> {
   const d = await pdfjs.getDocument({ data: octets.slice() }).promise;
@@ -18,6 +19,14 @@ async function source(): Promise<ArrayBuffer> {
 }
 
 describe('exporterPdf', () => {
+  it('écrit la droite graduée avec ses deux bouts seulement', async () => {
+    const d = ajouterObjet(nouveauDocVierge('G', 'p3p6'), 0, creerGraduee(20, 40, { depart: 3, pas: 1, sections: 4 }, '#000000', 210));
+    const t = await texteDe(await exporterPdf(d), 1);
+    expect(t).toContain('3');
+    expect(t).toContain('7');
+    expect(t).not.toContain('5');
+  });
+
   it('PDF source : garde le nombre de pages et écrit le texte de l’élève', async () => {
     let d = nouveauDocPdf('Fiche', 'p3p6', await source(), [{ largeurMm: 210, hauteurMm: 297 }]);
     d = ajouterObjet(d, 0, { id: 't', type: 'texte', x: 20, y: 30, largeur: 100, texte: 'Réponse élève ≤ 3', taillePt: 14, couleur: '#000000' });

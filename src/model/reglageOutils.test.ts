@@ -5,7 +5,7 @@ const ids = (n: Parameters<typeof outilsActifs>[0], c?: Parameters<typeof outils
 
 describe('choix d’outils', () => {
   it('sans choix : les outils du niveau, blocs optionnels cachés', () => {
-    expect(ids('p1p2')).toEqual(['main', 'stylo', 'gomme-objet', 'texte', 'operation']);
+    expect(ids('p1p2')).toEqual(['main', 'stylo', 'gomme-objet', 'texte', 'operation', 'graduee']);
     expect(ids('p3p6')).not.toContain('transformer');
     expect(ids('secondaire')).not.toContain('trigo');
     expect(ids('p3p6')).toContain('gomme-partielle');

@@ -31,6 +31,7 @@ const CHEMINS: Record<OutilId, ReactNode> = {
   fraction: <><path d="M10 6h4" /><path d="M5 12h14" /><path d="M10 18h4" /></>,
   expression: <><path d="M4 13l3 4 5-12h8" /></>,
   tableau: <><rect x="4" y="5" width="16" height="14" rx="1" /><path d="M4 10h16M4 15h16M10 5v14M15 5v14" /></>,
+  graduee: <><path d="M2 12h20M4 8v8M9 10v4M14 10v4M20 8v8" /></>,
   repere: <><path d="M5 4v16h15" /><path d="M5 20l7-9 3 3 5-7" /></>,
 };
 
