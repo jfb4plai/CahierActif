@@ -198,8 +198,22 @@ export type Angle = {
 /** Point nommé (A, B, C…) posé avec l'outil Redressé. */
 export type PointGeo = { id: string; type: 'point'; x: number; y: number; nom: string; couleur: string };
 
+/** Droite graduée horizontale : (x, y) = coin haut-gauche, `longueurMm` d'un bout à l'autre. */
+export type Graduee = {
+  id: string;
+  type: 'graduee';
+  x: number;
+  y: number;
+  longueurMm: number;
+  depart: number;
+  pas: number;
+  sections: number;
+  nombres?: boolean; // toutes les graduations écrites (absent : les deux bouts seulement)
+  couleur: string;
+};
+
 /** Étendu par le plan 2 (géométrie). */
-export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite | Angle | PointGeo) & AvecGroupe;
+export type Objet = (Trait | Texte | ObjetMaths | Forme | Droite | Angle | PointGeo | Graduee) & AvecGroupe;
 
 /** Objets qui portent le même identifiant de groupe : choisis, déplacés, recolorés et supprimés ensemble. */
 export type AvecGroupe = { groupe?: string };
