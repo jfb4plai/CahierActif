@@ -19,10 +19,10 @@ import { ajouterPageVierge, ajouterPagesPhotos, changerFond, deplacerPage, rempl
 import type { OutilId } from '../model/outils';
 import { genreDe, longueurDroite, marqueDe, REGLAGE_DROITE } from '../model/droites';
 import type { ReglageDroite } from '../model/droites';
-import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme } from '../model/types';
+import type { AlignementTexte, CahierDoc, Fond, MarqueDroite, TypeForme, Entete } from '../model/types';
 import { aDesPagesTournees } from '../pdf/info';
 import { exporterPdf } from '../pdf/export';
-import { enteteParDefaut, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
+import { enteteParDefaut, figerEntete, nettoyerEntete, retenirEntete, texteEntete } from '../lib/entete';
 import { estModifiable } from '../model/modifiable';
 import { DialogueEntete } from './DialogueEntete';
 import urlPoliceSymboles from 'dejavu-fonts-ttf/ttf/DejaVuSans.ttf?url';
@@ -53,7 +53,7 @@ import { Calculatrice } from './Calculatrice';
 import { appliquerSurSelection } from '../lib/selectionTexte';
 import { CALCULATRICE, estActif, outilsActifs } from '../model/reglageOutils';
 
-type Action = { type: 'commit'; doc: CahierDoc } | { type: 'definitif'; doc: CahierDoc } | { type: 'profil'; doc: CahierDoc } | { type: 'annuler' } | { type: 'retablir' };
+type Action = { type: 'commit'; doc: CahierDoc } | { type: 'definitif'; doc: CahierDoc } | { type: 'profil'; doc: CahierDoc } | { type: 'entete'; entete: Entete } | { type: 'annuler' } | { type: 'retablir' };
 
 function reducteur(h: Historique<CahierDoc>, a: Action): Historique<CahierDoc> {
   if (a.type === 'commit') return pousser(h, a.doc);
@@ -61,6 +61,7 @@ function reducteur(h: Historique<CahierDoc>, a: Action): Historique<CahierDoc> {
   if (a.type === 'definitif') return definitif(h, a.doc);
   // Changer de profil n'est pas un geste d'écriture : il n'entre pas dans Annuler / Rétablir.
   if (a.type === 'profil') return propagerProfil(h, a.doc);
+  if (a.type === 'entete') return figerEntete(h, a.entete);
   return a.type === 'annuler' ? annuler(h) : retablir(h);
 }
 
@@ -130,6 +131,10 @@ export function Editeur({ initial, reglages: reglagesAppareil, stockage, onFerme
   const avecColonne = reglages.niveau !== 'p1p2';
   const [enteteOuvert, setEnteteOuvert] = useState(false);
   const entete = reglages.entete ? doc.entete ?? enteteParDefaut(doc.cree) : undefined;
+  // En-tête activé : ce qui est affiché est enregistré dans le document, pour suivre le fichier.
+  useEffect(() => {
+    if (reglages.entete && !doc.entete) dispatch({ type: 'entete', entete: enteteParDefaut(doc.cree) });
+  }, [reglages.entete, doc.entete, doc.cree]);
   const [zoom, setZoom] = useState(() => (avecColonne ? zoomAjuste(window.innerWidth - (ui.colonneRepliee ? LARGEUR_BANDE_PX : LARGEUR_COLONNE_PX) - 48, initial.pages[0]?.largeurMm ?? 210) : 1));
   // Saisie d'une opération : on agrandit la page pour des cases confortables, puis on revient au zoom d'avant.
   // Si l'élève a touché au zoom entre-temps, on respecte son choix et on ne revient pas en arrière.

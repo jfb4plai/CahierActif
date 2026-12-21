@@ -44,3 +44,12 @@ export function texteEntete(e: Entete): string {
     .map(([l, v]) => `${l} : ${v}`)
     .join('   ');
 }
+
+/**
+ * Enregistre l'en-tête prérempli dans le document (et dans tout son historique, sans étape « Annuler ») : le code suit
+ * alors le fichier, au lieu d'être relu sur l'appareil qui l'ouvre.
+ */
+export function figerEntete<T extends { entete?: Entete }>(h: { passe: T[]; present: T; futur: T[] }, entete: Entete): { passe: T[]; present: T; futur: T[] } {
+  const poser = (d: T): T => (d.entete ? d : { ...d, entete });
+  return { passe: h.passe.map(poser), present: poser(h.present), futur: h.futur.map(poser) };
+}
