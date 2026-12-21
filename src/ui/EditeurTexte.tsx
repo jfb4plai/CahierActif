@@ -11,7 +11,8 @@ import { alignementDe, interligneDe, RETRAIT_MM } from '../model/texte';
 import { appliquerStyle } from '../model/styleTexte';
 import { ecrireChamp, inserer, lireChamp, poserSelection, selectionDans, type Contenu } from '../lib/champTexte';
 import { enregistrerSelectionTexte } from '../lib/selectionTexte';
-import type { Texte } from '../model/types';
+import type { Niveau, Texte } from '../model/types';
+import { BarreSymboles } from './BarreSymboles';
 
 type Props = {
   texte: Texte;
@@ -23,6 +24,7 @@ type Props = {
   onRedimensionner: (cote: 'gauche' | 'droite', dxMm: number) => void;
   /** Prédiction de mots (undefined = désactivée). */
   prediction?: ReglagePrediction;
+  niveau: Niveau;
 };
 
 const POIGNEE = 44; // px, cible tactile minimale
@@ -72,7 +74,7 @@ const styleBouton = (left: number, top: number): React.CSSProperties => ({
  * Zone de saisie HTML posée exactement sur la zone de texte Konva. Éditable (contentEditable) plutôt qu'un simple champ :
  * des mots peuvent avoir leur couleur, leur gras ou leur soulignement (voir lib/champTexte.ts).
  */
-export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedimensionner, prediction }: Props) {
+export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedimensionner, prediction, niveau }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const contenuRef = useRef<Contenu>({ texte: texte.texte, styles: texte.styles });
   const blocRef = useRef(texte);
@@ -354,6 +356,7 @@ export function EditeurTexte({ texte, pxMm, onChange, onFin, onDeplacer, onRedim
       }}
     />
     <BarrePropositions
+      avant={<BarreSymboles niveau={niveau} onSymbole={inserer_} />}
       propositions={propositions}
       examen={prediction?.examen === true}
       onChoisir={choisir}

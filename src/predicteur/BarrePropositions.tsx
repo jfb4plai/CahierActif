@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 export type EtatRelecture = { indice: number; total: number; mot: string; alternatives: string[] };
 
 type Props = {
+  /** Contenu placé en tête de la barre (symboles) : la barre s'affiche alors même sans proposition. */
+  avant?: React.ReactNode;
   propositions: string[];
   examen: boolean;
   onChoisir: (mot: string) => void;
@@ -40,9 +42,9 @@ function useDecalageClavier(): number {
 }
 
 /** Barre de propositions, posée au-dessus du clavier. Les boutons ne prennent jamais le focus : la zone de texte reste ouverte. */
-export function BarrePropositions({ propositions, examen, onChoisir, onRelire, info, relecture, onRelectureChoisir, onRelectureSuivant, onRelecturePrecedent, onRelectureFermer }: Props) {
+export function BarrePropositions({ avant, propositions, examen, onChoisir, onRelire, info, relecture, onRelectureChoisir, onRelectureSuivant, onRelecturePrecedent, onRelectureFermer }: Props) {
   const bas = useDecalageClavier();
-  if (propositions.length === 0 && !relecture && !onRelire && !info) return null;
+  if (!avant && propositions.length === 0 && !relecture && !onRelire && !info) return null;
   const garderFocus = (e: React.SyntheticEvent) => e.preventDefault();
   const bouton = (libelle: string, action: (() => void) | undefined, aria?: string) => (
     <button type="button" aria-label={aria ?? libelle} onMouseDown={garderFocus} onPointerDown={garderFocus} onClick={action} style={styleBouton}>
@@ -59,6 +61,7 @@ export function BarrePropositions({ propositions, examen, onChoisir, onRelire, i
         background: '#faf9f7', borderTop: '2px solid #0f6e56',
       }}
     >
+      {avant}
       {relecture ? (
         <>
           <span style={{ fontSize: 18, color: '#0b1f1a', padding: '0 4px' }} aria-live="polite">

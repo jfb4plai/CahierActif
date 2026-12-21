@@ -1319,7 +1319,7 @@ export function PageVue(p: Props) {
       )}
       {p.cacheLigne && <CacheLigneVue pxMm={p.pxMm} y={p.cacheLigne.y} lignes={p.cacheLigne.lignes} hauteurPageMm={page.hauteurMm} onFin={p.onCacheLigne} />}
       {p.loupe && <LoupeVue racine={racine} pxMm={p.pxMm} x={p.loupe.x} y={p.loupe.y} facteur={p.loupe.facteur} pdf={p.pdf} pdfPage={page.origine ?? p.pageIndex} contenu={objetsAffiches} onFin={p.onLoupe} />}
-      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} prediction={p.prediction} />}
+      {edition && <EditeurTexte texte={edition.texte} pxMm={p.pxMm} onChange={v => { valeurTexte.current = v; }} onFin={finTexte} onDeplacer={deplacerEdition} onRedimensionner={redimensionnerEdition} prediction={p.prediction} niveau={p.niveau} />}
       {maths && <EditionMaths o={maths.objet} pxMm={p.pxMm} largeurPage={page.largeurMm} onChange={majMaths} onFin={finMaths} />}
       {(() => {
         const prop = suggestion && p.outil === 'figure' ? choixPour(p.doc, p.pageIndex, suggestion, { couleur: p.couleur, epaisseur: p.epaisseur, marque: p.marqueDroite }) : null;
